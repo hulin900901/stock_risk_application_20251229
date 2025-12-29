@@ -1,0 +1,421 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2><i class="fas fa-database"></i> 数据管理中心</h2>
+        <p class="text-muted">管理股票数据、配置数据源、设置定时更新任务</p>
+    </div>
+</div>
+
+<!-- 数据统计概览 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-list fa-2x text-primary mb-2"></i>
+                <h3 id="stat-stocks">-</h3>
+                <p class="text-muted mb-0">股票总数</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                <h3 id="stat-daily">-</h3>
+                <p class="text-muted mb-0">日线数据(万条)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                <h3 id="stat-realtime">-</h3>
+                <p class="text-muted mb-0">实时行情</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-area fa-2x text-warning mb-2"></i>
+                <h3 id="stat-intraday">-</h3>
+                <p class="text-muted mb-0">分时数据(万条)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据源状态 -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-plug"></i> 数据源状态</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>数据源</th>
+                                <th>状态</th>
+                                <th>类型</th>
+                                <th>特点</th>
+                                <th>限制</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="datasource-list">
+                            <tr><td colspan="6" class="text-center">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据更新控制 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-sync"></i> 手动更新数据</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">选择数据类型</label>
+                    <select class="form-select" id="update-type">
+                        <option value="stock_list">股票列表</option>
+                        <option value="stock_daily">历史日线</option>
+                        <option value="stock_realtime">实时行情</option>
+                        <option value="stock_intraday">分时数据</option>
+                        <option value="stock_financial">财务数据</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3" id="update-stock-selector" style="display:none;">
+                    <label class="form-label">股票代码（多个用逗号分隔）</label>
+                    <input type="text" class="form-control" id="update-stocks" placeholder="000001.SZ,600000.SH">
+                    <small class="text-muted">留空表示更新全部</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">数据源</label>
+                    <select class="form-select" id="update-source">
+                        <option value="auto">自动选择</option>
+                        <option value="tushare">Tushare</option>
+                        <option value="akshare">AkShare</option>
+                        <option value="sina">新浪财经</option>
+                        <option value="baostock">Baostock</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary w-100" onclick="startManualUpdate()">
+                    <i class="fas fa-play"></i> 开始更新
+                </button>
+                
+                <div id="update-progress" class="mt-3" style="display:none;">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             id="update-progress-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-center mt-2" id="update-status">准备中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-clock"></i> 定时更新任务</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">任务类型</label>
+                    <select class="form-select" id="schedule-type">
+                        <option value="daily_update">每日更新（收盘后）</option>
+                        <option value="realtime_monitor">实时监控（交易时段）</option>
+                        <option value="weekly_sync">每周全量同步</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">执行时间</label>
+                    <input type="time" class="form-control" id="schedule-time" value="17:30">
+                </div>
+                
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="schedule-enabled">
+                        <label class="form-check-label" for="schedule-enabled">
+                            启用定时任务
+                        </label>
+                    </div>
+                </div>
+                
+                <button class="btn btn-success w-100" onclick="saveSchedule()">
+                    <i class="fas fa-save"></i> 保存配置
+                </button>
+                
+                <div class="mt-3">
+                    <h6>当前任务状态</h6>
+                    <ul class="list-unstyled" id="schedule-status">
+                        <li class="text-muted">暂无任务</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据筛选更新 -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-filter"></i> 数据筛选批量更新</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label class="form-label">市场</label>
+                        <select class="form-select" id="filter-market">
+                            <option value="">全部</option>
+                            <option value="SH">上海</option>
+                            <option value="SZ">深圳</option>
+                            <option value="BJ">北京</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">行业</label>
+                        <select class="form-select" id="filter-industry">
+                            <option value="">全部</option>
+                            <option value="银行">银行</option>
+                            <option value="保险">保险</option>
+                            <option value="证券">证券</option>
+                            <option value="房地产">房地产</option>
+                            <option value="医药">医药</option>
+                            <option value="科技">科技</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">市值范围（亿）</label>
+                        <input type="number" class="form-control" id="filter-mcap-min" placeholder="最小">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <input type="number" class="form-control" id="filter-mcap-max" placeholder="最大">
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <button class="btn btn-primary" onclick="filterAndUpdate()">
+                            <i class="fas fa-search"></i> 筛选并更新
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                            <i class="fas fa-redo"></i> 重置
+                        </button>
+                        <span class="ms-3" id="filter-result"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据库管理 -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-database"></i> 数据库管理</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <button class="btn btn-info w-100 mb-2" onclick="checkTables()">
+                            <i class="fas fa-check"></i> 检查表结构
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-warning w-100 mb-2" onclick="optimizeTables()">
+                            <i class="fas fa-cog"></i> 优化数据库
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-danger w-100 mb-2" onclick="cleanOldData()">
+                            <i class="fas fa-trash"></i> 清理旧数据
+                        </button>
+                    </div>
+                </div>
+                <div id="db-operation-result" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 加载数据统计
+    function loadStatistics() {
+        fetchApi('/api/data-management/statistics/').then(res => {
+            if (res) {
+                document.getElementById('stat-stocks').textContent = res.total_stocks || 0;
+                document.getElementById('stat-daily').textContent = ((res.total_daily || 0) / 10000).toFixed(1);
+                document.getElementById('stat-realtime').textContent = res.total_realtime || 0;
+                document.getElementById('stat-intraday').textContent = ((res.total_intraday || 0) / 10000).toFixed(1);
+            }
+        });
+    }
+    
+    // 加载数据源状态
+    function loadDataSources() {
+        fetchApi('/api/data-management/datasources/').then(res => {
+            if (res && res.sources) {
+                let html = '';
+                res.sources.forEach(source => {
+                    const statusClass = source.available ? 'badge bg-success' : 'badge bg-secondary';
+                    const statusText = source.available ? '可用' : '不可用';
+                    html += `
+                        <tr>
+                            <td><strong>${source.name}</strong></td>
+                            <td><span class="${statusClass}">${statusText}</span></td>
+                            <td>${source.type}</td>
+                            <td>${source.features}</td>
+                            <td>${source.limit}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="testDataSource('${source.id}')">
+                                    <i class="fas fa-vial"></i> 测试
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('datasource-list').innerHTML = html;
+            }
+        });
+    }
+    
+    // 测试数据源
+    function testDataSource(sourceId) {
+        alert('测试数据源: ' + sourceId);
+        // 实现测试逻辑
+    }
+    
+    // 手动更新数据
+    function startManualUpdate() {
+        const type = document.getElementById('update-type').value;
+        const source = document.getElementById('update-source').value;
+        const stocks = document.getElementById('update-stocks').value;
+        
+        document.getElementById('update-progress').style.display = 'block';
+        document.getElementById('update-status').textContent = '正在更新...';
+        
+        fetchApi('/api/data-management/manual-update/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                type: type,
+                source: source,
+                stocks: stocks
+            })
+        }).then(res => {
+            if (res && res.success) {
+                document.getElementById('update-status').textContent = `更新完成！共${res.count}条`;
+                setTimeout(() => {
+                    document.getElementById('update-progress').style.display = 'none';
+                    loadStatistics();
+                }, 2000);
+            } else {
+                document.getElementById('update-status').textContent = '更新失败: ' + (res.error || '未知错误');
+            }
+        });
+    }
+    
+    // 保存定时任务配置
+    function saveSchedule() {
+        const type = document.getElementById('schedule-type').value;
+        const time = document.getElementById('schedule-time').value;
+        const enabled = document.getElementById('schedule-enabled').checked;
+        
+        alert(`保存定时任务: ${type}, ${time}, ${enabled ? '启用' : '禁用'}`);
+        // 实现保存逻辑
+    }
+    
+    // 筛选并更新
+    function filterAndUpdate() {
+        const market = document.getElementById('filter-market').value;
+        const industry = document.getElementById('filter-industry').value;
+        const mcapMin = document.getElementById('filter-mcap-min').value;
+        const mcapMax = document.getElementById('filter-mcap-max').value;
+        
+        alert('筛选条件: ' + JSON.stringify({market, industry, mcapMin, mcapMax}));
+        // 实现筛选更新逻辑
+    }
+    
+    // 重置筛选
+    function resetFilters() {
+        document.getElementById('filter-market').value = '';
+        document.getElementById('filter-industry').value = '';
+        document.getElementById('filter-mcap-min').value = '';
+        document.getElementById('filter-mcap-max').value = '';
+        document.getElementById('filter-result').textContent = '';
+    }
+    
+    // 检查表结构
+    function checkTables() {
+        fetchApi('/api/data-management/check-tables/').then(res => {
+            if (res) {
+                document.getElementById('db-operation-result').innerHTML = 
+                    `<div class="alert alert-info">${res.message}</div>`;
+            }
+        });
+    }
+    
+    // 优化数据库
+    function optimizeTables() {
+        if (!confirm('确定要优化数据库吗？此操作可能需要几分钟时间。')) return;
+        
+        fetchApi('/api/data-management/optimize-tables/', {method: 'POST'}).then(res => {
+            if (res) {
+                document.getElementById('db-operation-result').innerHTML = 
+                    `<div class="alert alert-success">${res.message}</div>`;
+            }
+        });
+    }
+    
+    // 清理旧数据
+    function cleanOldData() {
+        if (!confirm('确定要清理旧数据吗？此操作不可恢复！')) return;
+        
+        fetchApi('/api/data-management/clean-old-data/', {method: 'POST'}).then(res => {
+            if (res) {
+                document.getElementById('db-operation-result').innerHTML = 
+                    `<div class="alert alert-warning">${res.message}</div>`;
+                loadStatistics();
+            }
+        });
+    }
+    
+    // 更新类型改变时显示/隐藏股票选择器
+    document.getElementById('update-type').addEventListener('change', function() {
+        const selector = document.getElementById('update-stock-selector');
+        if (this.value === 'stock_list') {
+            selector.style.display = 'none';
+        } else {
+            selector.style.display = 'block';
+        }
+    });
+    
+    // 页面加载时初始化
+    loadStatistics();
+    loadDataSources();
+    setInterval(loadStatistics, 60000); // 每分钟刷新一次统计
+</script>
+{% endblock %}

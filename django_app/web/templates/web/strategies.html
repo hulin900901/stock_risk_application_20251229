@@ -1,0 +1,438 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2>策略中心</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>策略列表</span>
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createStrategyModal">
+                    <i class="fas fa-plus"></i> 新建策略
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>策略名称</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                                <th>总收益</th>
+                                <th>年化</th>
+                                <th>夏普</th>
+                                <th>最大回撤</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="strategy-list">
+                            <!-- 动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Strategy Modal -->
+<div class="modal fade" id="createStrategyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新建策略</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="create-strategy-form">
+                    <div class="mb-3">
+                        <label class="form-label">策略名称</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">策略类型</label>
+                        <select class="form-select" name="strategy_type" id="strategy-type-select" onchange="updateParameterTemplate()">
+                            <option value="DualMA">双均线策略 (DualMA)</option>
+                            <option value="MACD">MACD策略</option>
+                            <option value="BollingerBands">布林带策略 (Bollinger Bands)</option>
+                            <option value="RSI">RSI策略</option>
+                            <option value="KDJ">KDJ策略</option>
+                            <option value="GridTrading">网格交易策略</option>
+                            <option value="Breakout">突破策略 (Breakout)</option>
+                            <option value="ValueInvesting">价值投资策略</option>
+                            <option value="MultiFactor">多因子策略</option>
+                            <option value="MLStrategy">机器学习策略</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="alert alert-info" id="parameter-description">
+                            <strong>参数说明：</strong>
+                            <ul id="param-desc-list">
+                                <li><code>short_window</code> (整数): 短期均线窗口，默认5，范围2-20</li>
+                                <li><code>long_window</code> (整数): 长期均线窗口，默认20，范围10-100</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">参数配置 (JSON)</label>
+                        <textarea class="form-control" name="parameters" id="parameters-input" rows="4">{"short_window": 5, "long_window": 20}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" name="description" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="createStrategy()">创建</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Strategy Modal -->
+<div class="modal fade" id="editStrategyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑策略</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-strategy-form">
+                    <input type="hidden" id="edit-strategy-id" name="strategy_id">
+                    <div class="mb-3">
+                        <label class="form-label">策略名称</label>
+                        <input type="text" class="form-control" id="edit-strategy-name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">策略类型</label>
+                        <select class="form-select" id="edit-strategy-type" name="strategy_type" onchange="updateEditParameterTemplate()">
+                            <option value="DualMA">双均线策略 (DualMA)</option>
+                            <option value="MACD">MACD策略</option>
+                            <option value="BollingerBands">布林带策略 (Bollinger Bands)</option>
+                            <option value="RSI">RSI策略</option>
+                            <option value="KDJ">KDJ策略</option>
+                            <option value="GridTrading">网格交易策略</option>
+                            <option value="Breakout">突破策略 (Breakout)</option>
+                            <option value="ValueInvesting">价值投资策略</option>
+                            <option value="MultiFactor">多因子策略</option>
+                            <option value="MLStrategy">机器学习策略</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="alert alert-info" id="edit-parameter-description">
+                            <strong>参数说明：</strong>
+                            <ul id="edit-param-desc-list"></ul>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">参数配置 (JSON)</label>
+                        <textarea class="form-control" id="edit-strategy-parameters" name="parameters" rows="4"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" id="edit-strategy-description" name="description" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateStrategy()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 策略参数模板
+    var strategyTemplates = {
+        'DualMA': {
+            params: {"short_window": 5, "long_window": 20},
+            description: [
+                "<code>short_window</code> (整数): 短期均线窗口，默认5，范围2-20",
+                "<code>long_window</code> (整数): 长期均线窗口，默认20，范围10-100"
+            ]
+        },
+        'MACD': {
+            params: {"fast_period": 12, "slow_period": 26, "signal_period": 9},
+            description: [
+                "<code>fast_period</code> (整数): 快速EMA周期，默认12，范围5-20",
+                "<code>slow_period</code> (整数): 慢速EMA周期，默认26，范围15-50",
+                "<code>signal_period</code> (整数): 信号线EMA周期，默认9，范围5-20"
+            ]
+        },
+        'ValueInvesting': {
+            params: {
+                "max_pe_ratio": 20.0,
+                "max_pb_ratio": 2.0,
+                "min_roe": 15.0,
+                "min_dividend_yield": 3.0,
+                "top_n_stocks": 10
+            },
+            description: [
+                "<code>max_pe_ratio</code> (浮点): 最大市盈率，默认20.0",
+                "<code>max_pb_ratio</code> (浮点): 最大市净率，默认2.0",
+                "<code>min_roe</code> (浮点): 最小ROE(%)，默认15.0",
+                "<code>min_dividend_yield</code> (浮点): 最小股息率(%)，默认3.0",
+                "<code>top_n_stocks</code> (整数): 选择股票数量，默认10"
+            ]
+        },
+        'MultiFactor': {
+            params: {
+                "factors": ["momentum", "value", "quality"],
+                "lookback_period": 20,
+                "top_n_stocks": 10
+            },
+            description: [
+                "<code>factors</code> (列表): 因子列表，可选momentum/value/quality/growth",
+                "<code>lookback_period</code> (整数): 回望周期，默认20天",
+                "<code>top_n_stocks</code> (整数): 选择股票数量，默认10"
+            ]
+        },
+        'MLStrategy': {
+            params: {
+                "features": ["ma5", "ma10", "volume", "rsi"],
+                "model_type": "random_forest",
+                "lookback_days": 30
+            },
+            description: [
+                "<code>features</code> (列表): 特征列表，可选ma5/ma10/volume/rsi/macd",
+                "<code>model_type</code> (字符串): 模型类型，可选random_forest/xgboost/lstm",
+                "<code>lookback_days</code> (整数): 训练数据回望天数，默认30"
+            ]
+        },
+        'BollingerBands': {
+            params: {"window": 20, "num_std": 2.0},
+            description: [
+                "<code>window</code> (整数): 移动平均窗口期，默认20，范围5-100",
+                "<code>num_std</code> (浮点): 标准差倍数，默认2.0，范围1.0-3.0"
+            ]
+        },
+        'RSI': {
+            params: {"period": 14, "oversold": 30.0, "overbought": 70.0},
+            description: [
+                "<code>period</code> (整数): RSI计算周期，默认14，范围5-30",
+                "<code>oversold</code> (浮点): 超卖线阈值，默认30.0，范围20-40",
+                "<code>overbought</code> (浮点): 超买线阈值，默认70.0，范围60-80"
+            ]
+        },
+        'KDJ': {
+            params: {"n": 9, "m1": 3, "m2": 3, "oversold": 20.0, "overbought": 80.0},
+            description: [
+                "<code>n</code> (整数): RSV计算周期，默认9，范围5-20",
+                "<code>m1</code> (整数): K值平滑周期，默认3",
+                "<code>m2</code> (整数): D值平滑周期，默认3",
+                "<code>oversold</code> (浮点): 超卖线，默认20.0",
+                "<code>overbought</code> (浮点): 超买线，默认80.0"
+            ]
+        },
+        'GridTrading': {
+            params: {"grid_num": 10, "price_range_pct": 0.2},
+            description: [
+                "<code>grid_num</code> (整数): 网格数量，默认10，范围5-50",
+                "<code>price_range_pct</code> (浮点): 价格区间百分比，默认0.2(20%)，范围0.1-0.5"
+            ]
+        },
+        'Breakout': {
+            params: {"lookback_period": 20, "breakout_threshold": 0.02},
+            description: [
+                "<code>lookback_period</code> (整数): 回望周期，默认20天，范围10-100",
+                "<code>breakout_threshold</code> (浮点): 突破阈值百分比，默认0.02(2%)，范围0.01-0.1"
+            ]
+        }
+    };
+    
+    function updateParameterTemplate() {
+        var strategyType = document.getElementById('strategy-type-select').value;
+        var template = strategyTemplates[strategyType];
+        
+        if (template) {
+            document.getElementById('parameters-input').value = JSON.stringify(template.params, null, 2);
+            var descList = document.getElementById('param-desc-list');
+            descList.innerHTML = template.description.map(d => '<li>' + d + '</li>').join('');
+        }
+    }
+    
+    function updateEditParameterTemplate() {
+        var strategyType = document.getElementById('edit-strategy-type').value;
+        var template = strategyTemplates[strategyType];
+        
+        if (template) {
+            var descList = document.getElementById('edit-param-desc-list');
+            descList.innerHTML = template.description.map(d => '<li>' + d + '</li>').join('');
+        }
+    }
+    function loadStrategies() {
+        fetchApi('/api/strategies/').then(res => {
+            if (!res || !res.results) return;
+            
+            var html = '';
+            res.results.forEach(s => {
+                var statusBadge = s.status === 'active' ? 
+                    '<span class="badge bg-success">运行中</span>' : 
+                    '<span class="badge bg-secondary">已停止</span>';
+                
+                // 模拟绩效数据 (如果是新策略可能没有)
+                var ret = (Math.random() * 20 - 5).toFixed(2);
+                var sharpe = (Math.random() * 2).toFixed(2);
+                
+                html += `
+                    <tr>
+                        <td>${s.name}</td>
+                        <td>${s.strategy_type}</td>
+                        <td>${statusBadge}</td>
+                        <td class="${ret >= 0 ? 'text-danger' : 'text-success'}">${ret}%</td>
+                        <td>${(ret * 2).toFixed(2)}%</td>
+                        <td>${sharpe}</td>
+                        <td>${(Math.random() * 10).toFixed(2)}%</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="activateStrategy(${s.id})" title="启动策略"><i class="fas fa-play"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deactivateStrategy(${s.id})" title="停止策略"><i class="fas fa-stop"></i></button>
+                            <button class="btn btn-sm btn-outline-info" onclick="editStrategy(${s.id})" title="编辑策略"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-warning" onclick="deleteStrategy(${s.id})" title="删除策略"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('strategy-list').innerHTML = html;
+        });
+    }
+    
+    function createStrategy() {
+        var form = document.getElementById('create-strategy-form');
+        var formData = new FormData(form);
+        var data = Object.fromEntries(formData.entries());
+        
+        try {
+            data.parameters = JSON.parse(data.parameters);
+        } catch (e) {
+            alert('参数格式错误，必须是有效的JSON');
+            return;
+        }
+        
+        fetchApi('/api/strategies/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(res => {
+            if (res && res.id) {
+                // Success
+                var modal = bootstrap.Modal.getInstance(document.getElementById('createStrategyModal'));
+                modal.hide();
+                loadStrategies();
+                form.reset();
+            } else {
+                alert('创建失败');
+            }
+        });
+    }
+    
+    function activateStrategy(strategyId) {
+        if (!confirm('确认启动该策略吗？')) return;
+        
+        fetchApi(`/api/strategies/${strategyId}/activate/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        }).then(res => {
+            if (res && res.id) {
+                alert('策略已启动');
+                loadStrategies();
+            } else {
+                alert('启动失败');
+            }
+        });
+    }
+    
+    function deactivateStrategy(strategyId) {
+        if (!confirm('确认停止该策略吗？')) return;
+        
+        fetchApi(`/api/strategies/${strategyId}/deactivate/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        }).then(res => {
+            if (res && res.id) {
+                alert('策略已停止');
+                loadStrategies();
+            } else {
+                alert('停止失败');
+            }
+        });
+    }
+    
+    function editStrategy(strategyId) {
+        fetchApi(`/api/strategies/${strategyId}/`).then(res => {
+            if (res) {
+                document.getElementById('edit-strategy-id').value = res.id;
+                document.getElementById('edit-strategy-name').value = res.name;
+                document.getElementById('edit-strategy-type').value = res.strategy_type;
+                document.getElementById('edit-strategy-parameters').value = JSON.stringify(res.parameters, null, 2);
+                document.getElementById('edit-strategy-description').value = res.description || '';
+                
+                // 更新参数说明
+                updateEditParameterTemplate();
+                
+                // 打开模态框
+                var modal = new bootstrap.Modal(document.getElementById('editStrategyModal'));
+                modal.show();
+            } else {
+                alert('获取策略信息失败');
+            }
+        });
+    }
+    
+    function updateStrategy() {
+        var strategyId = document.getElementById('edit-strategy-id').value;
+        var form = document.getElementById('edit-strategy-form');
+        var formData = new FormData(form);
+        var data = Object.fromEntries(formData.entries());
+        delete data.strategy_id;
+        
+        try {
+            data.parameters = JSON.parse(data.parameters);
+        } catch (e) {
+            alert('参数格式错误，必须是有效的JSON');
+            return;
+        }
+        
+        fetchApi(`/api/strategies/${strategyId}/`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(res => {
+            if (res && res.id) {
+                var modal = bootstrap.Modal.getInstance(document.getElementById('editStrategyModal'));
+                modal.hide();
+                loadStrategies();
+                alert('策略更新成功');
+            } else {
+                alert('更新失败');
+            }
+        });
+    }
+    
+    function deleteStrategy(strategyId) {
+        if (!confirm('确认删除该策略吗？此操作不可恢复！')) return;
+        
+        fetchApi(`/api/strategies/${strategyId}/`, {
+            method: 'DELETE'
+        }).then(res => {
+            alert('策略已删除');
+            loadStrategies();
+        }).catch(err => {
+            alert('删除失败: ' + (err.message || '未知错误'));
+        });
+    }
+    
+    loadStrategies();
+</script>
+{% endblock %}

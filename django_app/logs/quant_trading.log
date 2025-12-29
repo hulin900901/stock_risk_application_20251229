@@ -1,0 +1,82 @@
+2025-12-19 15:27:28 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 15:27:29 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 15:27:29 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 15:27:29 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 15:27:29 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 16:23:55 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 16:23:55 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 16:23:55 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:23:55 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:23:55 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 16:25:23 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 16:25:23 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 16:25:23 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:25:23 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:25:23 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 16:26:37 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 16:26:37 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 16:26:37 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:26:37 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:26:37 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 16:46:12 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 16:46:12 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 16:46:12 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:46:12 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:46:12 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 16:48:41 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 16:48:42 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 16:48:42 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:48:42 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 16:48:42 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 17:47:00 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 17:47:01 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 17:47:01 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 17:47:01 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 17:47:01 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 17:56:24 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 17:56:24 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 17:56:24 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 17:56:24 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 17:56:24 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-19 18:08:40 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-19 18:08:40 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-19 18:08:40 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 18:08:40 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-19 18:08:40 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-20 18:50:55 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 18:50:55 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 18:50:55 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:50:55 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:50:55 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-20 18:53:31 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 18:53:31 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 18:53:31 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:53:34 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:54:43 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 18:54:43 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 18:54:43 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:54:44 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:55:20 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 18:55:20 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 18:55:20 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:55:21 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:55:56 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 18:55:56 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 18:55:56 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:55:56 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 18:55:56 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-20 19:24:18 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 19:24:19 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 19:24:19 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 19:24:19 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 19:24:19 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-20 19:26:57 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 19:26:57 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 19:26:57 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 19:26:57 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 19:26:57 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True
+2025-12-20 19:38:23 - src.data.tushare_client - INFO - Tushare客户端初始化成功
+2025-12-20 19:38:23 - src.utils.logger - INFO - AkShare客户端初始化成功
+2025-12-20 19:38:23 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 19:38:23 - src.utils.logger - INFO - 数据管理器初始化完成，主数据源: tushare
+2025-12-20 19:38:23 - src.utils.logger - INFO - 增强数据管理器初始化完成，持久化: True

@@ -1,0 +1,210 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - 股票量化交易系统</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="{% static 'web/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="{% static 'web/vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <!-- ECharts -->
+    <script src="{% static 'web/vendor/echarts/echarts.min.js' %}"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            padding-top: 60px;
+            background-color: #343a40;
+            color: #fff;
+        }
+        .sidebar a {
+            color: #ced4da;
+            padding: 15px 20px;
+            display: block;
+            text-decoration: none;
+        }
+        .sidebar a:hover, .sidebar a.active {
+            background-color: #495057;
+            color: #fff;
+        }
+        .sidebar i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+        .navbar-brand {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            padding: 15px;
+            text-align: center;
+            background-color: #212529;
+            color: #fff;
+            z-index: 1000;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid rgba(0,0,0,.05);
+            font-weight: 600;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="navbar-brand">
+        <i class="fas fa-chart-line me-2"></i>量化交易系统
+    </div>
+    <a href="{% url 'web:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="fas fa-tachometer-alt"></i> 仪表盘
+    </a>
+    <a href="{% url 'web:stocks' %}" class="{% if request.resolver_match.url_name == 'stocks' %}active{% endif %}">
+        <i class="fas fa-search-dollar"></i> 市场行情
+    </a>
+    <a href="{% url 'web:strategies' %}" class="{% if request.resolver_match.url_name == 'strategies' %}active{% endif %}">
+        <i class="fas fa-chess-knight"></i> 策略中心
+    </a>
+    <a href="{% url 'web:backtest' %}" class="{% if request.resolver_match.url_name == 'backtest' %}active{% endif %}">
+        <i class="fas fa-flask"></i> 回测实验室
+    </a>
+    <a href="{% url 'web:positions' %}" class="{% if request.resolver_match.url_name == 'positions' %}active{% endif %}">
+        <i class="fas fa-briefcase"></i> 持仓管理
+    </a>
+    <a href="{% url 'web:rankings' %}" class="{% if request.resolver_match.url_name == 'rankings' %}active{% endif %}">
+        <i class="fas fa-trophy"></i> 市场排行
+    </a>
+    <a href="{% url 'web:orders' %}" class="{% if request.resolver_match.url_name == 'orders' %}active{% endif %}">
+        <i class="fas fa-shopping-cart"></i> 订单管理
+    </a>
+    <a href="{% url 'web:stock_picker' %}" class="{% if request.resolver_match.url_name == 'stock_picker' %}active{% endif %}">
+        <i class="fas fa-filter"></i> 智能选股
+    </a>
+    <a href="{% url 'web:favorites' %}" class="{% if request.resolver_match.url_name == 'favorites' %}active{% endif %}">
+        <i class="fas fa-star"></i> 我的自选
+    </a>
+    <div class="border-top my-3 border-secondary"></div>
+    {% if user.is_authenticated %}
+        <a href="#">
+            <i class="fas fa-user-circle"></i> {{ user.username }}
+            {% if user.is_staff %}
+                <span class="badge bg-danger ms-2">管理员</span>
+            {% else %}
+                <span class="badge bg-secondary ms-2">用户</span>
+            {% endif %}
+        </a>
+        <form action="{% url 'web:logout' %}" method="post" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link text-decoration-none w-100 text-start" style="color: #ced4da; padding: 15px 20px;">
+                <i class="fas fa-sign-out-alt me-2"></i> 退出登录
+            </button>
+        </form>
+    {% else %}
+        <a href="{% url 'web:login' %}">
+            <i class="fas fa-sign-in-alt"></i> 登录
+        </a>
+    {% endif %}
+    {% if user.is_authenticated and user.is_staff %}
+        <div class="border-top my-3 border-secondary"></div>
+        <a href="{% url 'web:user_management' %}" class="{% if request.resolver_match.url_name == 'user_management' %}active{% endif %}">
+            <i class="fas fa-users"></i> 用户管理
+        </a>
+        <a href="/admin/" target="_blank">
+            <i class="fas fa-tools"></i> 后台管理
+        </a>
+        <a href="/api/" target="_blank">
+            <i class="fas fa-code"></i> API文档
+        </a>
+    {% endif %}
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+    <div class="container-fluid">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{% static 'web/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script>
+    // 通用API请求函数
+    async function fetchApi(url, options = {}) {
+        // 自动添加 CSRF Token
+        if (!options.method) options.method = 'GET';
+        
+        // 确保session cookie被发送
+        if (!options.credentials) options.credentials = 'include';
+        if (options.method.toUpperCase() !== 'GET') {
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                              getCookie('csrftoken');
+            if (csrfToken) {
+                options.headers = { 
+                    ...options.headers, 
+                    'X-CSRFToken': csrfToken 
+                };
+            }
+        }
+        
+        try {
+            const response = await fetch(url, options);
+            console.log(`API Request: ${options.method || 'GET'} ${url}, Status: ${response.status}`);
+            
+            if (!response.ok) {
+                const errText = await response.text();
+                console.error(`API Error Response (${response.status}):`, errText);
+                
+                // 处理 403 Forbidden (可能需要登录)
+                if (response.status === 403) {
+                    console.warn('请求被拒绝(403)，可能由于CSRF Token缺失或未登录');
+                    console.log('CSRF Token:', getCookie('csrftoken'));
+                    console.log('Request Headers:', options.headers);
+                }
+                
+                throw new Error(`HTTP ${response.status}: ${errText}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('API Error:', error);
+            return null;
+        }
+    }
+
+    // 辅助函数：获取Cookie
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

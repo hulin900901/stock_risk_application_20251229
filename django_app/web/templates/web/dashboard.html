@@ -1,0 +1,1143 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2>系统仪表盘</h2>
+                <p class="text-muted mb-0">实时监控系统运行状态和交易概况</p>
+            </div>
+            <div class="text-end">
+                <button class="btn btn-outline-primary" onclick="refreshAllData()">
+                    <i class="fas fa-sync-alt"></i> 手动刷新
+                </button>
+                <div class="mt-2">
+                    <small class="text-muted">最后更新: <span id="last-update-time">-</span></small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 市场指数面板 -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-line"></i> 市场概览
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col">
+                        <div class="index-item" data-index="000001.SH">
+                            <h6 class="text-muted mb-1">上证指数</h6>
+                            <div class="h5 mb-1" id="index-000001">--</div>
+                            <div class="small" id="index-000001-change">--</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="index-item" data-index="399001.SZ">
+                            <h6 class="text-muted mb-1">深证成指</h6>
+                            <div class="h5 mb-1" id="index-399001">--</div>
+                            <div class="small" id="index-399001-change">--</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="index-item" data-index="399006.SZ">
+                            <h6 class="text-muted mb-1">创业板指</h6>
+                            <div class="h5 mb-1" id="index-399006">--</div>
+                            <div class="small" id="index-399006-change">--</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="index-item" data-index="000688.SH">
+                            <h6 class="text-muted mb-1">科创50</h6>
+                            <div class="h5 mb-1" id="index-000688">--</div>
+                            <div class="small" id="index-000688-change">--</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="index-item" data-index="899050.BJ">
+                            <h6 class="text-muted mb-1">北证50</h6>
+                            <div class="h5 mb-1" id="index-899050">--</div>
+                            <div class="small" id="index-899050-change">--</div>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-3">
+                        <div class="small text-muted">上涨</div>
+                        <div class="h6 text-success mb-0" id="market-up">0</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="small text-muted">下跌</div>
+                        <div class="h6 text-danger mb-0" id="market-down">0</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="small text-muted">涨停</div>
+                        <div class="h6 text-danger mb-0" id="market-limit-up">0</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="small text-muted">跌停</div>
+                        <div class="h6 text-success mb-0" id="market-limit-down">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 资金流向和行业监控 -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-money-bill-wave"></i> 资金流向
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-6">
+                        <div class="small text-muted">主力资金净流入</div>
+                        <div class="h5 text-danger" id="main-inflow">+12.3亿</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small text-muted">北向资金净流入</div>
+                        <div class="h5 text-danger" id="north-inflow">+8.5亿</div>
+                    </div>
+                </div>
+                <div id="fund-flow-chart" style="height: 200px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-industry"></i> 行业板块涨跌榜
+            </div>
+            <div class="card-body" style="max-height: 330px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0" id="sector-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>板块名称</th>
+                            <th class="text-end">涨跌幅</th>
+                            <th class="text-end">资金流向</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="3" class="text-center p-3"><div class="spinner-border spinner-border-sm"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 策略总数 -->
+    <div class="col-md-2">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-chess-knight"></i> 策略总数</h6>
+                <p class="card-text display-4" id="total-strategies">0</p>
+            </div>
+        </div>
+    </div>
+    <!-- 活跃策略 -->
+    <div class="col-md-2">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-robot"></i> 活跃策略</h6>
+                <p class="card-text display-4" id="active-strategies">0</p>
+            </div>
+        </div>
+    </div>
+    <!-- 总资产 -->
+    <div class="col-md-2">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-wallet"></i> 总资产</h6>
+                <p class="card-text h5" id="total-value">￥0.00</p>
+            </div>
+        </div>
+    </div>
+    <!-- 总收益率 -->
+    <div class="col-md-2">
+        <div class="card bg-warning text-dark">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-percentage"></i> 总收益</h6>
+                <p class="card-text display-4" id="total-return">0.00%</p>
+            </div>
+        </div>
+    </div>
+    <!-- 今日盈亏 -->
+    <div class="col-md-2">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-chart-line"></i> 今日盈亏</h6>
+                <p class="card-text h5" id="today-profit">￥0.00</p>
+            </div>
+        </div>
+    </div>
+    <!-- 今日交易 -->
+    <div class="col-md-2">
+        <div class="card bg-secondary text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-exchange-alt"></i> 今日交易</h6>
+                <p class="card-text display-4" id="today-trades">0</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                系统资源监控
+            </div>
+            <div class="card-body">
+                <div id="system-chart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-exclamation-triangle"></i> 最近告警</span>
+                <span class="badge bg-danger" id="alert-count">0</span>
+            </div>
+            <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                <ul class="list-group list-group-flush" id="alert-list">
+                    <li class="list-group-item text-muted">暂无告警</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 盈利趋势监控 -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-area"></i> 今日盈亏趋势 (分时)
+            </div>
+            <div class="card-body">
+                <div id="intraday-profit-chart" style="height: 250px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-bar"></i> 本周盈亏
+            </div>
+            <div class="card-body">
+                <div id="weekly-profit-chart" style="height: 250px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-calendar-check"></i> 月度盈亏对比
+                </div>
+                <div>
+                    <span class="badge bg-primary" id="current-month-profit">--</span>
+                    <small class="text-muted ms-2">vs 上月</small>
+                    <span class="badge bg-secondary" id="last-month-profit">--</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="monthly-profit-chart" style="height: 250px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增图表区域 -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-line"></i> 收益趋势图 (30天)
+            </div>
+            <div class="card-body">
+                <div id="revenue-trend-chart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-bar"></i> 策略表现对比
+            </div>
+            <div class="card-body">
+                <div id="strategy-performance-chart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie"></i> 持仓分布
+            </div>
+            <div class="card-body">
+                <div id="position-distribution-chart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-calendar-alt"></i> 交易热力图
+            </div>
+            <div class="card-body">
+                <div id="trading-heatmap-chart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 初始化图表
+    var systemChart = echarts.init(document.getElementById('system-chart'));
+    var option = {
+        title: { text: '' },
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['CPU', '内存'] },
+        xAxis: { type: 'category', data: [] },
+        yAxis: { type: 'value', max: 100 },
+        series: [
+            { name: 'CPU', type: 'line', data: [] },
+            { name: '内存', type: 'line', data: [] }
+        ]
+    };
+    systemChart.setOption(option);
+
+    // 更新最后刷新时间
+    function updateLastRefreshTime() {
+        var now = new Date();
+        var timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                      now.getMinutes().toString().padStart(2, '0') + ':' + 
+                      now.getSeconds().toString().padStart(2, '0');
+        document.getElementById('last-update-time').innerText = timeStr;
+    }
+    
+    // 加载用户统计数据
+    function loadUserStatistics() {
+        fetchApi('/api/dashboard/statistics/').then(data => {
+            if (!data) return;
+            
+            document.getElementById('total-strategies').innerText = data.total_strategies || 0;
+            document.getElementById('active-strategies').innerText = data.active_strategies || 0;
+            document.getElementById('total-value').innerText = '￥' + (data.total_value || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2});
+            
+            var returnClass = data.total_return >= 0 ? 'text-success' : 'text-danger';
+            document.getElementById('total-return').innerText = (data.total_return || 0).toFixed(2) + '%';
+            document.getElementById('total-return').className = 'card-text display-4 ' + returnClass;
+            
+            var profitClass = data.today_profit >= 0 ? 'text-success' : 'text-danger';
+            document.getElementById('today-profit').innerText = '￥' + (data.today_profit || 0).toFixed(2);
+            document.getElementById('today-profit').className = 'card-text h5 ' + profitClass;
+            
+            document.getElementById('today-trades').innerText = data.today_trades || 0;
+            
+            updateLastRefreshTime();
+        });
+    }
+    
+    // 更新系统状态
+    function updateSystemStatus() {
+        fetchApi('/api/monitor/system/').then(data => {
+            if (!data) return;
+            
+            // 更新图表（简单的模拟历史）
+            var now = new Date().toLocaleTimeString();
+            if (option.xAxis.data.length > 20) {
+                option.xAxis.data.shift();
+                option.series[0].data.shift();
+                option.series[1].data.shift();
+            }
+            option.xAxis.data.push(now);
+            option.series[0].data.push(data.cpu_percent);
+            option.series[1].data.push(data.memory_percent);
+            systemChart.setOption(option);
+            
+            // 检查告警
+            checkSystemAlerts(data);
+        });
+    }
+    
+    // 告警系统
+    var alertHistory = [];
+    var CPU_THRESHOLD = 80;
+    var MEMORY_THRESHOLD = 85;
+    var LOSS_THRESHOLD = -1000;
+    
+    function checkSystemAlerts(systemData) {
+        var alerts = [];
+        
+        // CPU告警
+        if (systemData.cpu_percent > CPU_THRESHOLD) {
+            alerts.push({
+                type: 'danger',
+                icon: 'fas fa-microchip',
+                title: 'CPU使用率过高',
+                message: 'CPU使用率达到 ' + systemData.cpu_percent.toFixed(1) + '%',
+                time: new Date()
+            });
+        }
+        
+        // 内存告警
+        if (systemData.memory_percent > MEMORY_THRESHOLD) {
+            alerts.push({
+                type: 'danger',
+                icon: 'fas fa-memory',
+                title: '内存使用率过高',
+                message: '内存使用率达到 ' + systemData.memory_percent.toFixed(1) + '%',
+                time: new Date()
+            });
+        }
+        
+        // 添加到历史记录
+        alerts.forEach(alert => {
+            // 避免重复告警
+            var isDuplicate = alertHistory.some(h => 
+                h.title === alert.title && 
+                (new Date() - h.time) < 60000 // 1分钟内
+            );
+            
+            if (!isDuplicate) {
+                alertHistory.unshift(alert);
+                if (alertHistory.length > 20) {
+                    alertHistory = alertHistory.slice(0, 20);
+                }
+            }
+        });
+        
+        updateAlertDisplay();
+    }
+    
+    function updateAlertDisplay() {
+        var alertList = document.getElementById('alert-list');
+        var alertCount = document.getElementById('alert-count');
+        
+        if (alertHistory.length === 0) {
+            alertList.innerHTML = '<li class="list-group-item text-muted">暂无告警</li>';
+            alertCount.innerText = '0';
+            alertCount.className = 'badge bg-success';
+            return;
+        }
+        
+        var html = '';
+        alertHistory.slice(0, 5).forEach(alert => {
+            var timeStr = alert.time.getHours().toString().padStart(2, '0') + ':' + 
+                         alert.time.getMinutes().toString().padStart(2, '0');
+            var alertClass = alert.type === 'danger' ? 'list-group-item-danger' : 
+                            (alert.type === 'warning' ? 'list-group-item-warning' : 'list-group-item-info');
+            
+            html += `
+                <li class="list-group-item ${alertClass} p-2">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="${alert.icon} me-2"></i>
+                            <strong>${alert.title}</strong>
+                            <div class="small text-muted">${alert.message}</div>
+                        </div>
+                        <small class="text-muted">${timeStr}</small>
+                    </div>
+                </li>
+            `;
+        });
+        
+        alertList.innerHTML = html;
+        alertCount.innerText = alertHistory.length;
+        alertCount.className = 'badge ' + (alertHistory.length > 5 ? 'bg-danger' : 'bg-warning');
+    }
+    
+    // 加载市场指数
+    function loadMarketIndices() {
+        // 模拟市场指数数据
+        var indices = [
+            { code: '000001', name: '上证指数', value: 3000 + Math.random() * 100, change: (Math.random() - 0.5) * 2 },
+            { code: '399001', name: '深证成指', value: 10000 + Math.random() * 500, change: (Math.random() - 0.5) * 2 },
+            { code: '399006', name: '创业板指', value: 2000 + Math.random() * 100, change: (Math.random() - 0.5) * 3 },
+            { code: '000688', name: '科创50', value: 1000 + Math.random() * 50, change: (Math.random() - 0.5) * 2 },
+            { code: '899050', name: '北证50', value: 800 + Math.random() * 50, change: (Math.random() - 0.5) * 2 }
+        ];
+        
+        indices.forEach(function(idx) {
+            var valueElem = document.getElementById('index-' + idx.code);
+            var changeElem = document.getElementById('index-' + idx.code + '-change');
+            
+            if (valueElem) {
+                valueElem.innerText = idx.value.toFixed(2);
+            }
+            
+            if (changeElem) {
+                var changePercent = idx.change.toFixed(2);
+                var arrow = idx.change >= 0 ? '↑' : '↓';
+                var colorClass = idx.change >= 0 ? 'text-danger' : 'text-success';
+                changeElem.innerHTML = '<span class="' + colorClass + '">' + arrow + ' ' + 
+                                       Math.abs(changePercent) + '%</span>';
+            }
+        });
+        
+        // 模拟涨跌家数
+        document.getElementById('market-up').innerText = Math.floor(Math.random() * 2000 + 1500);
+        document.getElementById('market-down').innerText = Math.floor(Math.random() * 2000 + 1000);
+        document.getElementById('market-limit-up').innerText = Math.floor(Math.random() * 50 + 20);
+        document.getElementById('market-limit-down').innerText = Math.floor(Math.random() * 30 + 10);
+    }
+    
+    // 手动刷新所有数据
+    function refreshAllData() {
+        var btn = event.target.closest('button');
+        var icon = btn.querySelector('i');
+        icon.classList.add('fa-spin');
+        
+        Promise.all([
+            loadMarketIndices(),
+            loadUserStatistics(),
+            updateSystemStatus(),
+            loadStrategyPerformance(),
+            loadPositionDistribution()
+        ]).then(() => {
+            icon.classList.remove('fa-spin');
+        }).catch(() => {
+            icon.classList.remove('fa-spin');
+        });
+    }
+
+    // 初始化新图表
+    var revenueTrendChart = echarts.init(document.getElementById('revenue-trend-chart'));
+    var strategyPerformanceChart = echarts.init(document.getElementById('strategy-performance-chart'));
+    var positionDistributionChart = echarts.init(document.getElementById('position-distribution-chart'));
+    var tradingHeatmapChart = echarts.init(document.getElementById('trading-heatmap-chart'));
+    var fundFlowChart = echarts.init(document.getElementById('fund-flow-chart'));
+    
+    // 盈利趋势监控图表
+    var intradayProfitChart = echarts.init(document.getElementById('intraday-profit-chart'));
+    var weeklyProfitChart = echarts.init(document.getElementById('weekly-profit-chart'));
+    var monthlyProfitChart = echarts.init(document.getElementById('monthly-profit-chart'));
+    
+    // 收益趋势图
+    function loadRevenueTrend() {
+        // 模拟30天收益数据
+        var dates = [];
+        var values = [];
+        var base = 100000;
+        for (var i = 29; i >= 0; i--) {
+            var d = new Date();
+            d.setDate(d.getDate() - i);
+            dates.push(d.getMonth() + 1 + '/' + d.getDate());
+            base += (Math.random() - 0.48) * 1000;
+            values.push(base.toFixed(2));
+        }
+        
+        revenueTrendChart.setOption({
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(params) {
+                    var value = parseFloat(params[0].value);
+                    var profit = value - 100000;
+                    var percent = ((profit / 100000) * 100).toFixed(2);
+                    return params[0].name + '<br/>资产: ¥' + value.toLocaleString() + 
+                           '<br/>盈亏: ¥' + profit.toFixed(2) + ' (' + percent + '%)';
+                }
+            },
+            xAxis: {
+                type: 'category',
+                data: dates,
+                boundaryGap: false
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: {
+                    formatter: function(value) {
+                        return '¥' + (value / 1000).toFixed(0) + 'K';
+                    }
+                }
+            },
+            series: [{
+                type: 'line',
+                data: values,
+                smooth: true,
+                lineStyle: { width: 3 },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(0, 123, 255, 0.3)' },
+                        { offset: 1, color: 'rgba(0, 123, 255, 0.05)' }
+                    ])
+                }
+            }]
+        });
+    }
+    
+    // 策略表现对比
+    function loadStrategyPerformance() {
+        fetchApi('/api/strategies/').then(res => {
+            if (!res || !res.results) {
+                strategyPerformanceChart.setOption({
+                    title: { text: '暂无数据', left: 'center', top: 'center', textStyle: { color: '#999' } }
+                });
+                return;
+            }
+            
+            var strategies = res.results.slice(0, 8);
+            var names = strategies.map(s => s.name.length > 8 ? s.name.substring(0, 8) + '...' : s.name);
+            var returns = strategies.map(s => {
+                var initial = parseFloat(s.initial_cash || 100000);
+                var current = parseFloat(s.current_value || initial);
+                return ((current - initial) / initial * 100).toFixed(2);
+            });
+            
+            strategyPerformanceChart.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: names,
+                    axisLabel: { interval: 0, rotate: 30 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { formatter: '{value}%' }
+                },
+                series: [{
+                    type: 'bar',
+                    data: returns,
+                    itemStyle: {
+                        color: function(params) {
+                            return params.value >= 0 ? '#28a745' : '#dc3545';
+                        }
+                    }
+                }]
+            });
+        });
+    }
+    
+    // 持仓分布
+    function loadPositionDistribution() {
+        fetchApi('/api/positions/').then(res => {
+            if (!res || !res.results || res.results.length === 0) {
+                positionDistributionChart.setOption({
+                    title: { text: '暂无持仓', left: 'center', top: 'center', textStyle: { color: '#999' } }
+                });
+                return;
+            }
+            
+            var data = res.results.slice(0, 10).map(p => ({
+                name: p.stock_code || '未知',
+                value: parseFloat(p.current_value || 0)
+            }));
+            
+            positionDistributionChart.setOption({
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: ¥{c} ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left',
+                    top: '10%',
+                    data: data.map(d => d.name)
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['60%', '50%'],
+                    data: data,
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            });
+        });
+    }
+    
+    // 交易热力图
+    function loadTradingHeatmap() {
+        // 模拟日历热力图数据
+        var data = [];
+        var startDate = new Date();
+        startDate.setDate(startDate.getDate() - 90);
+        
+        for (var i = 0; i < 90; i++) {
+            var d = new Date(startDate);
+            d.setDate(d.getDate() + i);
+            var dateStr = d.getFullYear() + '-' + 
+                         String(d.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(d.getDate()).padStart(2, '0');
+            data.push([dateStr, Math.floor(Math.random() * 20)]);
+        }
+        
+        tradingHeatmapChart.setOption({
+            tooltip: {
+                position: 'top',
+                formatter: function(params) {
+                    return params.value[0] + ': ' + params.value[1] + '笔交易';
+                }
+            },
+            visualMap: {
+                min: 0,
+                max: 20,
+                calculable: true,
+                orient: 'horizontal',
+                left: 'center',
+                bottom: '5%',
+                inRange: {
+                    color: ['#ebedf0', '#c6e48b', '#7bc96f', '#239a3b', '#196127']
+                }
+            },
+            calendar: {
+                top: '15%',
+                left: '5%',
+                right: '5%',
+                cellSize: ['auto', 13],
+                range: [data[0][0], data[data.length - 1][0]],
+                itemStyle: {
+                    borderWidth: 0.5
+                },
+                yearLabel: { show: false }
+            },
+            series: [{
+                type: 'heatmap',
+                coordinateSystem: 'calendar',
+                data: data
+            }]
+        });
+    }
+    
+    // 定时刷新
+    loadUserStatistics(); // 初始加载用户数据
+    setInterval(loadUserStatistics, 30000); // 每30秒刷新一次
+    
+    setInterval(updateSystemStatus, 5000); // 系统监控更频繁
+    updateSystemStatus();
+    
+    // 加载市场指数
+    loadMarketIndices();
+    setInterval(loadMarketIndices, 10000); // 每10秒刷新市场指数
+    
+    // 加载新图表
+    loadRevenueTrend();
+    loadStrategyPerformance();
+    loadPositionDistribution();
+    loadTradingHeatmap();
+    
+    // 今日盈亏趋势图 (分时)
+    function loadIntradayProfit() {
+        var times = [];
+        var profits = [];
+        var baseProfit = 0;
+        
+        // 模拟从9:30到4:00的数据
+        for (var h = 9; h <= 15; h++) {
+            for (var m = 0; m < 60; m += 30) {
+                if (h === 9 && m < 30) continue;
+                if (h === 15 && m > 0) break;
+                
+                var time = h.toString().padStart(2, '0') + ':' + m.toString().padStart(2, '0');
+                times.push(time);
+                baseProfit += (Math.random() - 0.5) * 200;
+                profits.push(baseProfit.toFixed(2));
+            }
+        }
+        
+        intradayProfitChart.setOption({
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(params) {
+                    var val = parseFloat(params[0].value);
+                    var color = val >= 0 ? '#28a745' : '#dc3545';
+                    return params[0].name + '<br/>' +
+                           '<span style="color:' + color + '">盈亏: ￥' + val.toFixed(2) + '</span>';
+                }
+            },
+            xAxis: {
+                type: 'category',
+                data: times,
+                boundaryGap: false
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: { formatter: '￥{value}' }
+            },
+            series: [{
+                type: 'line',
+                data: profits,
+                smooth: true,
+                lineStyle: { width: 2 },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(40, 167, 69, 0.3)' },
+                        { offset: 1, color: 'rgba(40, 167, 69, 0.05)' }
+                    ])
+                },
+                itemStyle: {
+                    color: function(params) {
+                        return params.value >= 0 ? '#28a745' : '#dc3545';
+                    }
+                }
+            }],
+            grid: { left: '10%', right: '5%', bottom: '15%', top: '10%' }
+        });
+    }
+    
+    // 本周盈亏柱状图
+    function loadWeeklyProfit() {
+        var weekdays = ['周一', '周二', '周三', '周四', '周五'];
+        var profits = [];
+        
+        for (var i = 0; i < 5; i++) {
+            profits.push((Math.random() - 0.5) * 2000);
+        }
+        
+        weeklyProfitChart.setOption({
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'shadow' },
+                formatter: function(params) {
+                    var val = parseFloat(params[0].value);
+                    var color = val >= 0 ? '#28a745' : '#dc3545';
+                    return params[0].name + '<br/>' +
+                           '<span style="color:' + color + '">盈亏: ￥' + val.toFixed(2) + '</span>';
+                }
+            },
+            xAxis: {
+                type: 'category',
+                data: weekdays
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: { formatter: '￥{value}' }
+            },
+            series: [{
+                type: 'bar',
+                data: profits,
+                itemStyle: {
+                    color: function(params) {
+                        return params.value >= 0 ? '#28a745' : '#dc3545';
+                    }
+                },
+                barWidth: '60%'
+            }],
+            grid: { left: '10%', right: '5%', bottom: '15%', top: '10%' }
+        });
+    }
+    
+    // 月度盈亏对比
+    function loadMonthlyProfit() {
+        var months = [];
+        var currentMonthProfits = [];
+        var lastMonthProfits = [];
+        
+        var now = new Date();
+        var currentMonthTotal = 0;
+        var lastMonthTotal = 0;
+        
+        // 模拟最近12个月的数据
+        for (var i = 11; i >= 0; i--) {
+            var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            months.push((d.getMonth() + 1) + '月');
+            
+            var profit = (Math.random() - 0.45) * 5000;
+            if (i === 0) {
+                currentMonthTotal = profit;
+                currentMonthProfits.push(profit);
+                lastMonthProfits.push(null);
+            } else if (i === 1) {
+                lastMonthTotal = profit;
+                currentMonthProfits.push(null);
+                lastMonthProfits.push(profit);
+            } else {
+                currentMonthProfits.push(null);
+                lastMonthProfits.push(profit);
+            }
+        }
+        
+        // 更新月度对比卡片
+        document.getElementById('current-month-profit').innerText = '本月: ￥' + currentMonthTotal.toFixed(2);
+        document.getElementById('current-month-profit').className = 'badge ' + (currentMonthTotal >= 0 ? 'bg-success' : 'bg-danger');
+        document.getElementById('last-month-profit').innerText = '上月: ￥' + lastMonthTotal.toFixed(2);
+        document.getElementById('last-month-profit').className = 'badge ' + (lastMonthTotal >= 0 ? 'bg-success' : 'bg-danger');
+        
+        monthlyProfitChart.setOption({
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'shadow' }
+            },
+            legend: {
+                data: ['本月', '上月', '其他月份']
+            },
+            xAxis: {
+                type: 'category',
+                data: months
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: { formatter: '￥{value}' }
+            },
+            series: [
+                {
+                    name: '本月',
+                    type: 'bar',
+                    data: currentMonthProfits,
+                    itemStyle: { color: '#007bff' },
+                    emphasis: { itemStyle: { color: '#0056b3' } }
+                },
+                {
+                    name: '上月',
+                    type: 'bar',
+                    data: lastMonthProfits,
+                    itemStyle: { color: '#6c757d' },
+                    emphasis: { itemStyle: { color: '#545b62' } }
+                },
+                {
+                    name: '其他月份',
+                    type: 'bar',
+                    data: months.map((m, i) => {
+                        if (i === 11 || i === 10) return null;
+                        return (Math.random() - 0.45) * 5000;
+                    }),
+                    itemStyle: {
+                        color: function(params) {
+                            return params.value >= 0 ? '#28a745' : '#dc3545';
+                        }
+                    }
+                }
+            ],
+            grid: { left: '10%', right: '5%', bottom: '15%', top: '15%' }
+        });
+    }
+    
+    // 定时刷新图表
+    setInterval(function() {
+        loadStrategyPerformance();
+        loadPositionDistribution();
+    }, 60000); // 每分钟刷新一次
+    
+    // 资金流向图
+    function loadFundFlow() {
+        var categories = ['大单净流入', '中单净流入', '小单净流入', '主力净流入'];
+        var data = [
+            (Math.random() - 0.5) * 20,
+            (Math.random() - 0.5) * 15,
+            (Math.random() - 0.5) * 10,
+            (Math.random() - 0.5) * 30
+        ];
+        
+        fundFlowChart.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            xAxis: { type: 'value' },
+            yAxis: { type: 'category', data: categories },
+            series: [{
+                type: 'bar',
+                data: data,
+                itemStyle: {
+                    color: function(params) {
+                        return params.value >= 0 ? '#ec0000' : '#00da3c';
+                    }
+                },
+                label: {
+                    show: true,
+                    position: 'right',
+                    formatter: function(params) {
+                        return (params.value >= 0 ? '+' : '') + params.value.toFixed(1) + '亿';
+                    }
+                }
+            }],
+            grid: { left: '25%', right: '15%', top: '5%', bottom: '5%' }
+        });
+        
+        // 更新汇总数据
+        var mainInflow = data.reduce((sum, val) => sum + val, 0);
+        var northInflow = (Math.random() - 0.3) * 20;
+        document.getElementById('main-inflow').textContent = (mainInflow >= 0 ? '+' : '') + mainInflow.toFixed(1) + '亿';
+        document.getElementById('main-inflow').className = 'h5 ' + (mainInflow >= 0 ? 'text-danger' : 'text-success');
+        document.getElementById('north-inflow').textContent = (northInflow >= 0 ? '+' : '') + northInflow.toFixed(1) + '亿';
+        document.getElementById('north-inflow').className = 'h5 ' + (northInflow >= 0 ? 'text-danger' : 'text-success');
+    }
+    
+    // 行业板块涨跌榜
+    function loadSectorRanking() {
+        var sectors = [
+            '半导体', '新能源车', '人工智能', '医药生物', '军工', 
+            '证券', '银行', '房地产', '煤炭', '有色金属'
+        ];
+        var html = '';
+        
+        sectors.forEach((sector, idx) => {
+            var change = (Math.random() - 0.5) * 5;
+            var fundFlow = (Math.random() - 0.5) * 10;
+            var changeClass = change >= 0 ? 'text-danger' : 'text-success';
+            var fundClass = fundFlow >= 0 ? 'text-danger' : 'text-success';
+            
+            html += '<tr>';
+            html += '<td><strong>' + sector + '</strong></td>';
+            html += '<td class="text-end ' + changeClass + '"><strong>' + (change >= 0 ? '+' : '') + change.toFixed(2) + '%</strong></td>';
+            html += '<td class="text-end ' + fundClass + '">' + (fundFlow >= 0 ? '+' : '') + fundFlow.toFixed(1) + '亿</td>';
+            html += '</tr>';
+        });
+        
+        document.querySelector('#sector-table tbody').innerHTML = html;
+    }
+    
+    // 加载盈利趋势图表
+    loadIntradayProfit();
+    loadWeeklyProfit();
+    loadMonthlyProfit();
+    loadFundFlow();
+    loadSectorRanking();
+    
+    // 定时刷新盈利趋势
+    setInterval(function() {
+        loadIntradayProfit();
+    }, 60000); // 每分钟刷新
+    
+    // 加载真实API数据
+    function loadRealData() {
+        fetchApi('/web/api/dashboard-stats/').then(data => {
+            if (!data) return;
+            
+            // 更新持仓分布
+            if (data.positions && data.positions.distribution) {
+                positionDistributionChart.setOption({
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}: ¥{c} ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        top: '10%'
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['60%', '50%'],
+                        data: data.positions.distribution,
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        }
+                    }]
+                });
+            }
+            
+            // 更新策略表现
+            if (data.strategies) {
+                var strategyNames = data.strategies.map(s => s.name);
+                var strategyProfits = data.strategies.map(s => s.profit);
+                
+                strategyPerformanceChart.setOption({
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        formatter: function(params) {
+                            var strategy = data.strategies[params[0].dataIndex];
+                            return strategy.name + '<br/>' +
+                                   '收益率: ' + strategy.profit.toFixed(2) + '%<br/>' +
+                                   '交易次数: ' + strategy.trades;
+                        }
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: strategyNames,
+                        axisLabel: { interval: 0, rotate: 30 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLabel: { formatter: '{value}%' }
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: strategyProfits,
+                        itemStyle: {
+                            color: function(params) {
+                                return params.value >= 0 ? '#28a745' : '#dc3545';
+                            }
+                        }
+                    }]
+                });
+            }
+            
+            // 更新资金流向
+            if (data.fund_flow) {
+                var mainNet = (data.fund_flow.main_inflow - data.fund_flow.main_outflow) / 100000000;
+                var retailNet = (data.fund_flow.retail_inflow - data.fund_flow.retail_outflow) / 100000000;
+                
+                document.getElementById('main-inflow').textContent = (mainNet >= 0 ? '+' : '') + mainNet.toFixed(1) + '亿';
+                document.getElementById('main-inflow').className = 'h5 ' + (mainNet >= 0 ? 'text-danger' : 'text-success');
+                
+                fundFlowChart.setOption({
+                    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                    xAxis: { type: 'value' },
+                    yAxis: { type: 'category', data: ['主力净流入', '散户净流入'] },
+                    series: [{
+                        type: 'bar',
+                        data: [mainNet, retailNet],
+                        itemStyle: {
+                            color: function(params) {
+                                return params.value >= 0 ? '#ec0000' : '#00da3c';
+                            }
+                        },
+                        label: {
+                            show: true,
+                            position: 'right',
+                            formatter: function(params) {
+                                return (params.value >= 0 ? '+' : '') + params.value.toFixed(1) + '亿';
+                            }
+                        }
+                    }],
+                    grid: { left: '25%', right: '15%', top: '5%', bottom: '5%' }
+                });
+            }
+            
+            // 更新板块排名
+            if (data.sector_flow) {
+                var html = '';
+                data.sector_flow.forEach(sector => {
+                    var netFlow = (sector['流入'] - sector['流出']) / 100000000;
+                    var change = (Math.random() - 0.5) * 5; // 模拟涨跌幅
+                    var changeClass = change >= 0 ? 'text-danger' : 'text-success';
+                    var fundClass = netFlow >= 0 ? 'text-danger' : 'text-success';
+                    
+                    html += '<tr>';
+                    html += '<td><strong>' + sector['名称'] + '</strong></td>';
+                    html += '<td class="text-end ' + changeClass + '"><strong>' + (change >= 0 ? '+' : '') + change.toFixed(2) + '%</strong></td>';
+                    html += '<td class="text-end ' + fundClass + '">' + (netFlow >= 0 ? '+' : '') + netFlow.toFixed(1) + '亿</td>';
+                    html += '</tr>';
+                });
+                document.querySelector('#sector-table tbody').innerHTML = html;
+            }
+        });
+    }
+    
+    // 初始加载和定时刷新
+    loadRealData();
+    setInterval(loadRealData, 30000); // 每30秒刷新
+</script>
+{% endblock %}

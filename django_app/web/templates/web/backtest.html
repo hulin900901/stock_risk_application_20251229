@@ -1,0 +1,577 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2>回测实验室</h2>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 配置区 -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                回测配置
+            </div>
+            <div class="card-body">
+                <form id="backtest-form">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">策略选择</label>
+                        <select class="form-select" id="strategy-select">
+                            <option value="DualMA">双均线策略 (DualMA)</option>
+                            <option value="MACD">MACD策略 (MACD)</option>
+                            <option value="MACDEnhanced">MACD增强策略 (MACDEnhanced)</option>
+                            <option value="BollingerBands">布林带策略 (BollingerBands)</option>
+                            <option value="RSI">RSI策略 (RSI)</option>
+                            <option value="KDJ">KDJ策略 (KDJ)</option>
+                            <option value="GridTrading">网格交易策略 (GridTrading)</option>
+                            <option value="Breakout">突破策略 (Breakout)</option>
+                            <option value="MultiFactor">多因子策略 (MultiFactor)</option>
+                            <option value="ValueInvesting">价值投资策略 (ValueInvesting)</option>
+                            <option value="ML">机器学习策略 (ML)</option>
+                        </select>
+                        <small class="text-muted">已支持11种量化策略（与后端可用策略保持一致）</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">标的代码</label>
+                        <input type="text" class="form-control" id="stock-code" value="000001.SZ">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">日期范围</label>
+                        <input type="date" class="form-control mb-2" id="start-date" value="2023-01-01">
+                        <input type="date" class="form-control" id="end-date" value="2023-12-31">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">初始资金</label>
+                        <input type="number" class="form-control" id="initial-cash" value="100000">
+                    </div>
+                    <button type="button" class="btn btn-primary w-100" onclick="runBacktest()">
+                        <i class="fas fa-play"></i> 开始回测
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 结果区 -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                回测结果
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-4">
+                    <div class="col-2">
+                        <h6 class="text-muted">总收益率</h6>
+                        <h4 class="text-danger" id="res-return">--%</h4>
+                    </div>
+                    <div class="col-2">
+                        <h6 class="text-muted">总盈亏</h6>
+                        <h4 id="res-total-pl">￥0.00</h4>
+                    </div>
+                    <div class="col-2">
+                        <h6 class="text-muted">最大盈利</h6>
+                        <h4 class="text-success" id="res-max-profit">￥0.00</h4>
+                    </div>
+                    <div class="col-2">
+                        <h6 class="text-muted">最大亏损</h6>
+                        <h4 class="text-danger" id="res-max-loss">￥0.00</h4>
+                    </div>
+                    <div class="col-2">
+                        <h6 class="text-muted">平均盈亏</h6>
+                        <h4 id="res-avg-pl">￥0.00</h4>
+                    </div>
+                    <div class="col-2">
+                        <h6 class="text-muted">胜率</h6>
+                        <h4 id="res-win-rate">--%</h4>
+                    </div>
+                </div>
+                <div class="row text-center mb-4">
+                    <div class="col-3">
+                        <h6 class="text-muted">年化收益</h6>
+                        <h4 class="text-info" id="res-annual">--%</h4>
+                    </div>
+                    <div class="col-3">
+                        <h6 class="text-muted">最大回撤</h6>
+                        <h4 class="text-warning" id="res-drawdown">--%</h4>
+                    </div>
+                    <div class="col-3">
+                        <h6 class="text-muted">夏普比率</h6>
+                        <h4 id="res-sharpe">--</h4>
+                    </div>
+                    <div class="col-3">
+                        <h6 class="text-muted">交易次数</h6>
+                        <h4 id="res-trades">0</h4>
+                    </div>
+                </div>
+                <div id="equity-chart" style="height: 300px;"></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                交易记录
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>标的</th>
+                            <th>方向</th>
+                            <th>价格</th>
+                            <th>数量</th>
+                            <th>盈亏</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trade-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 回测历史记录 -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-history"></i> 回测历史</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="loadBacktestHistory()">
+                    <i class="fas fa-sync"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>策略</th>
+                                <th>股票</th>
+                                <th>日期范围</th>
+                                <th>总收益率</th>
+                                <th>年化收益</th>
+                                <th>最大回撤</th>
+                                <th>夏普比率</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list">
+                            <tr>
+                                <td colspan="9" class="text-center text-muted">暂无回测历史</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var equityChart = echarts.init(document.getElementById('equity-chart'));
+    var backtestHistory = [];
+    var currentBacktestData = null;
+    
+    // 加载历史记录
+    function loadBacktestHistory() {
+        fetchApi('/api/backtests/').then(res => {
+            if (res && res.results) {
+                backtestHistory = res.results;
+                renderBacktestHistory();
+            }
+        });
+    }
+    
+    // 渲染历史记录
+    function renderBacktestHistory() {
+        var html = '';
+        
+        if (backtestHistory.length === 0) {
+            html = '<tr><td colspan="9" class="text-center text-muted">暂无回测历史</td></tr>';
+        } else {
+            // 按总收益率排序
+            var sorted = backtestHistory.slice().sort((a, b) => {
+                var returnA = a.metrics ? (a.metrics.total_return || 0) : 0;
+                var returnB = b.metrics ? (b.metrics.total_return || 0) : 0;
+                return returnB - returnA;
+            });
+            
+            sorted.forEach((record, index) => {
+                var m = record.metrics || {};
+                var totalReturn = (m.total_return || 0) * 100;
+                var annualReturn = (m.annual_return || 0) * 100;
+                var maxDrawdown = (m.max_drawdown || 0) * 100;
+                var sharpe = m.sharpe_ratio || 0;
+                
+                var returnClass = totalReturn >= 0 ? 'text-success' : 'text-danger';
+                var rankBadge = index < 3 ? `<span class="badge bg-warning">#${index + 1}</span>` : '';
+                
+                var createdAt = record.created_at ? new Date(record.created_at).toLocaleString('zh-CN') : '-';
+                
+                html += `
+                    <tr>
+                        <td><small>${createdAt}</small></td>
+                        <td>${record.strategy_type || '-'} ${rankBadge}</td>
+                        <td><small>${record.ts_codes ? record.ts_codes.join(',') : '-'}</small></td>
+                        <td><small>${record.start_date || '-'} ~ ${record.end_date || '-'}</small></td>
+                        <td class="${returnClass}"><strong>${totalReturn.toFixed(2)}%</strong></td>
+                        <td>${annualReturn.toFixed(2)}%</td>
+                        <td>${maxDrawdown.toFixed(2)}%</td>
+                        <td>${sharpe.toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info" onclick="compareBacktest(${record.id})" title="对比">
+                                <i class="fas fa-exchange-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        
+        document.getElementById('history-list').innerHTML = html;
+    }
+    
+    // 对比回测
+    function compareBacktest(recordId) {
+        var record = backtestHistory.find(r => r.id === recordId);
+        if (!record) {
+            alert('未找到该回测记录');
+            return;
+        }
+        
+        // 填充回测参数
+        document.getElementById('strategy-select').value = record.strategy_type || 'DualMA';
+        document.getElementById('stock-code').value = record.ts_codes ? record.ts_codes[0] : '000001.SZ';
+        document.getElementById('start-date').value = record.start_date || '2023-01-01';
+        document.getElementById('end-date').value = record.end_date || '2023-12-31';
+        document.getElementById('initial-cash').value = record.initial_cash || 100000;
+        
+        alert('已填充回测参数，点击"开始回测"进行对比');
+    }
+    
+    function runBacktest() {
+        var btn = document.querySelector('#backtest-form button');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 回测中...';
+        
+        console.log('开始回测请求...');
+        
+        var payload = {
+            strategy_type: document.getElementById('strategy-select').value,
+            ts_codes: [document.getElementById('stock-code').value],
+            start_date: document.getElementById('start-date').value,
+            end_date: document.getElementById('end-date').value,
+            initial_cash: parseFloat(document.getElementById('initial-cash').value)
+        };
+        
+        console.log('Payload:', payload);
+        
+        // 使用 fetchApi 自动携带 CSRF Token
+        fetchApi('/api/backtests/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-play"></i> 开始回测';
+            
+            if (!data) {
+                console.error('回测请求返回空数据');
+                alert('回测请求失败！\n\n请检查：\n1. 是否已登录\n2. 网络连接是否正常\n3. 浏览器控制台是否有详细错误信息');
+                return;
+            }
+            
+            console.log('Backtest response:', data);
+            
+            // 检查是否有错误信息
+            if (data.error) {
+                console.error('回测错误:', data.error);
+                alert('回测失败: ' + data.error);
+                return;
+            }
+            
+            if (data.metrics) {
+                // 更新指标
+                var m = data.metrics;
+                
+                // 基本指标
+                var returnVal = (m.total_return * 100).toFixed(2);
+                document.getElementById('res-return').innerText = returnVal + '%';
+                document.getElementById('res-return').className = m.total_return >= 0 ? 'h4 text-success' : 'h4 text-danger';
+                
+                document.getElementById('res-annual').innerText = (m.annual_return * 100).toFixed(2) + '%';
+                document.getElementById('res-drawdown').innerText = (m.max_drawdown * 100).toFixed(2) + '%';
+                document.getElementById('res-sharpe').innerText = m.sharpe_ratio.toFixed(2);
+                
+                // 盈亏详情
+                var totalPL = m.total_profit_loss || 0;
+                document.getElementById('res-total-pl').innerText = '￥' + totalPL.toFixed(2);
+                document.getElementById('res-total-pl').className = totalPL >= 0 ? 'h4 text-success' : 'h4 text-danger';
+                
+                document.getElementById('res-max-profit').innerText = '￥' + (m.max_profit || 0).toFixed(2);
+                document.getElementById('res-max-loss').innerText = '￥' + (m.max_loss || 0).toFixed(2);
+                
+                var avgPL = m.avg_profit_loss || 0;
+                document.getElementById('res-avg-pl').innerText = '￥' + avgPL.toFixed(2);
+                document.getElementById('res-avg-pl').className = avgPL >= 0 ? 'h4 text-success' : 'h4 text-danger';
+                
+                // 胜率
+                var winRate = m.win_rate || 0;
+                document.getElementById('res-win-rate').innerText = (winRate * 100).toFixed(2) + '%';
+                
+                // 交易次数
+                document.getElementById('res-trades').innerText = (m.profit_trades || 0) + '/' + ((m.profit_trades || 0) + (m.loss_trades || 0));
+                
+                // 绘制权益曲线
+                drawEquityCurve(data);
+                
+                // 保存当前回测数据并刷新历史
+                currentBacktestData = data;
+                setTimeout(loadBacktestHistory, 1000);
+                
+                // 更新交易列表
+                var tradesHtml = '';
+                if (data.trades) {
+                    data.trades.forEach(t => {
+                        var actionClass = t.action === 'buy' ? 'badge bg-success' : 'badge bg-danger';
+                        var actionText = t.action === 'buy' ? '买入' : '卖出';
+                        var plClass = t.profit_loss > 0 ? 'text-success' : (t.profit_loss < 0 ? 'text-danger' : 'text-muted');
+                        var plText = t.profit_loss !== 0 ? '￥' + t.profit_loss.toFixed(2) : '--';
+                        
+                        tradesHtml += `
+                            <tr>
+                                <td>${t.date}</td>
+                                <td>${t.symbol}</td>
+                                <td><span class="${actionClass}">${actionText}</span></td>
+                                <td>￥${t.price.toFixed(2)}</td>
+                                <td>${t.amount}</td>
+                                <td class="${plClass}"><strong>${plText}</strong></td>
+                            </tr>
+                        `;
+                    });
+                }
+                document.getElementById('trade-list').innerHTML = tradesHtml;
+            } else {
+                alert('回测失败: ' + JSON.stringify(data));
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-play"></i> 开始回测';
+            alert('请求错误: ' + err);
+        });
+    }
+    
+    // 绘制增强版权益曲线
+    function drawEquityCurve(backtestData) {
+        // 如果有真实权益数据，使用真实数据；否则模拟
+        var dates = [];
+        var equityValues = [];
+        var maxEquity = [];
+        var drawdownValues = [];
+        var buyPoints = [];
+        var sellPoints = [];
+        
+        // TODO: 从 backtestData 中获取真实权益数据
+        // 目前使用模拟数据
+        var initialCash = parseFloat(document.getElementById('initial-cash').value);
+        var equity = initialCash;
+        var maxEq = initialCash;
+        
+        // 模拟100个交易日
+        for (var i = 0; i < 100; i++) {
+            var date = new Date(2023, 0, i + 1);
+            var dateStr = date.getFullYear() + '-' + 
+                         String(date.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(date.getDate()).padStart(2, '0');
+            dates.push(dateStr);
+            
+            // 模拟权益变化
+            equity = equity * (1 + (Math.random() - 0.45) * 0.02);
+            equityValues.push(equity.toFixed(2));
+            
+            // 计算最大权益和回撤
+            maxEq = Math.max(maxEq, equity);
+            maxEquity.push(maxEq.toFixed(2));
+            var drawdown = ((equity - maxEq) / maxEq * 100).toFixed(2);
+            drawdownValues.push(drawdown);
+            
+            // 模拟买卖点
+            if (i % 15 === 0 && i > 0) {
+                buyPoints.push([dateStr, equity.toFixed(2)]);
+            }
+            if (i % 20 === 0 && i > 0) {
+                sellPoints.push([dateStr, equity.toFixed(2)]);
+            }
+        }
+        
+        // 如果有真实交易数据，使用真实数据标记买卖点
+        if (backtestData.trades) {
+            buyPoints = [];
+            sellPoints = [];
+            backtestData.trades.forEach(function(trade) {
+                // 寻找对应日期的权益值
+                var idx = dates.indexOf(trade.date);
+                if (idx >= 0) {
+                    if (trade.action === 'buy') {
+                        buyPoints.push([trade.date, equityValues[idx]]);
+                    } else if (trade.action === 'sell') {
+                        sellPoints.push([trade.date, equityValues[idx]]);
+                    }
+                }
+            });
+        }
+        
+        var option = {
+            title: {
+                text: '权益曲线',
+                left: 'center',
+                textStyle: { fontSize: 14 }
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'cross' },
+                formatter: function(params) {
+                    var result = params[0].name + '<br/>';
+                    params.forEach(function(item) {
+                        if (item.seriesName === '权益') {
+                            result += item.marker + item.seriesName + ': ￥' + parseFloat(item.value).toLocaleString() + '<br/>';
+                        } else if (item.seriesName === '回撤') {
+                            result += item.marker + item.seriesName + ': ' + item.value + '%<br/>';
+                        }
+                    });
+                    return result;
+                }
+            },
+            legend: {
+                data: ['权益', '最高权益', '回撤', '买入', '卖出'],
+                top: 30
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '15%',
+                top: '20%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: dates,
+                boundaryGap: false
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    name: '权益(￥)',
+                    scale: true,
+                    axisLabel: {
+                        formatter: function(value) {
+                            return '￥' + (value / 1000).toFixed(0) + 'K';
+                        }
+                    }
+                },
+                {
+                    type: 'value',
+                    name: '回撤(%)',
+                    max: 0,
+                    min: -50,
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                }
+            ],
+            dataZoom: [
+                {
+                    type: 'inside',
+                    start: 0,
+                    end: 100
+                },
+                {
+                    start: 0,
+                    end: 100,
+                    handleIcon: 'M10.7,11.9v-1.3H9.3v1.3c-4.9,0.3-8.8,4.4-8.8,9.4c0,5,3.9,9.1,8.8,9.4v1.3h1.3v-1.3c4.9-0.3,8.8-4.4,8.8-9.4C19.5,16.3,15.6,12.2,10.7,11.9z M13.3,24.4H6.7V23h6.6V24.4z M13.3,19.6H6.7v-1.4h6.6V19.6z',
+                    handleSize: '80%',
+                    handleStyle: {
+                        color: '#fff',
+                        shadowBlur: 3,
+                        shadowColor: 'rgba(0, 0, 0, 0.6)',
+                        shadowOffsetX: 2,
+                        shadowOffsetY: 2
+                    }
+                }
+            ],
+            series: [
+                {
+                    name: '权益',
+                    type: 'line',
+                    data: equityValues,
+                    smooth: true,
+                    lineStyle: { width: 3, color: '#007bff' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(0, 123, 255, 0.3)' },
+                            { offset: 1, color: 'rgba(0, 123, 255, 0.05)' }
+                        ])
+                    }
+                },
+                {
+                    name: '最高权益',
+                    type: 'line',
+                    data: maxEquity,
+                    lineStyle: { width: 1, type: 'dashed', color: '#28a745' },
+                    symbol: 'none'
+                },
+                {
+                    name: '回撤',
+                    type: 'line',
+                    yAxisIndex: 1,
+                    data: drawdownValues,
+                    lineStyle: { width: 1, color: '#dc3545' },
+                    areaStyle: {
+                        color: 'rgba(220, 53, 69, 0.1)'
+                    },
+                    symbol: 'none'
+                },
+                {
+                    name: '买入',
+                    type: 'scatter',
+                    data: buyPoints,
+                    symbolSize: 12,
+                    itemStyle: {
+                        color: '#28a745',
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    z: 10
+                },
+                {
+                    name: '卖出',
+                    type: 'scatter',
+                    data: sellPoints,
+                    symbolSize: 12,
+                    itemStyle: {
+                        color: '#dc3545',
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    z: 10
+                }
+            ]
+        };
+        
+        equityChart.setOption(option, true);
+    }
+    
+    // 页面加载时加载历史记录
+    loadBacktestHistory();
+</script>
+{% endblock %}

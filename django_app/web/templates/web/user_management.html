@@ -1,0 +1,339 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="fas fa-users"></i> 用户管理</h2>
+            <button class="btn btn-primary" onclick="showAddUserModal()">
+                <i class="fas fa-user-plus"></i> 添加用户
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户名</th>
+                                <th>邮箱</th>
+                                <th>角色</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>最后登录</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table">
+                            <tr>
+                                <td colspan="8" class="text-center">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加用户模态框 -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加新用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addUserForm">
+                    <div class="mb-3">
+                        <label class="form-label">用户名 *</label>
+                        <input type="text" class="form-control" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码 *</label>
+                        <input type="password" class="form-control" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">邮箱</label>
+                        <input type="email" class="form-control" name="email">
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" name="is_staff" id="isStaffCheck">
+                        <label class="form-check-label" for="isStaffCheck">管理员权限</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addUser()">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑用户模态框 -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm">
+                    <input type="hidden" name="user_id">
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">邮箱</label>
+                        <input type="email" class="form-control" name="email">
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" name="is_staff" id="editIsStaffCheck">
+                        <label class="form-check-label" for="editIsStaffCheck">管理员权限</label>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" name="is_active" id="editIsActiveCheck">
+                        <label class="form-check-label" for="editIsActiveCheck">启用</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveUser()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 重置密码模态框 -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">重置密码</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="resetPasswordForm">
+                    <input type="hidden" name="user_id">
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">新密码 *</label>
+                        <input type="password" class="form-control" name="new_password" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="resetPassword()">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var addUserModalElement, editUserModalElement, resetPasswordModalElement;
+    var addUserModal, editUserModal, resetPasswordModal;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        addUserModalElement = document.getElementById('addUserModal');
+        editUserModalElement = document.getElementById('editUserModal');
+        resetPasswordModalElement = document.getElementById('resetPasswordModal');
+        
+        addUserModal = new bootstrap.Modal(addUserModalElement);
+        editUserModal = new bootstrap.Modal(editUserModalElement);
+        resetPasswordModal = new bootstrap.Modal(resetPasswordModalElement);
+        
+        loadUsers();
+    });
+    
+    function loadUsers() {
+        fetchApi('/api/users/').then(res => {
+            if (!res || !res.results) {
+                document.getElementById('users-table').innerHTML = 
+                    '<tr><td colspan="8" class="text-center text-danger">加载失败</td></tr>';
+                return;
+            }
+            
+            var html = '';
+            res.results.forEach(user => {
+                var roleText = user.is_superuser ? '<span class="badge bg-danger">超级管理员</span>' : 
+                               (user.is_staff ? '<span class="badge bg-primary">管理员</span>' : 
+                               '<span class="badge bg-secondary">普通用户</span>');
+                
+                var statusText = user.is_active ? 
+                    '<span class="badge bg-success">活跃</span>' : 
+                    '<span class="badge bg-secondary">禁用</span>';
+                
+                html += `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.username}</td>
+                        <td>${user.email || '-'}</td>
+                        <td>${roleText}</td>
+                        <td>${statusText}</td>
+                        <td>${user.date_joined}</td>
+                        <td>${user.last_login}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="showEditUserModal(${user.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning" onclick="showResetPasswordModal(${user.id}, '${user.username}')">
+                                <i class="fas fa-key"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${user.id})" ${user.is_superuser ? 'disabled' : ''}>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            document.getElementById('users-table').innerHTML = html;
+        });
+    }
+    
+    function showAddUserModal() {
+        document.getElementById('addUserForm').reset();
+        addUserModal.show();
+    }
+    
+    function addUser() {
+        var form = document.getElementById('addUserForm');
+        var formData = new FormData(form);
+        
+        var data = {
+            username: formData.get('username'),
+            password: formData.get('password'),
+            email: formData.get('email'),
+            is_staff: formData.get('is_staff') ? true : false
+        };
+        
+        fetchApi('/api/users/', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        }).then(res => {
+            if (res && !res.error) {
+                addUserModal.hide();
+                loadUsers();
+                alert('用户添加成功');
+            } else {
+                alert('添加失败: ' + (res.error || '未知错误'));
+            }
+        });
+    }
+    
+    function showEditUserModal(userId) {
+        fetchApi('/api/users/').then(res => {
+            if (res && res.results) {
+                var user = res.results.find(u => u.id === userId);
+                if (user) {
+                    var form = document.getElementById('editUserForm');
+                    form.querySelector('[name="user_id"]').value = user.id;
+                    form.querySelector('[name="username"]').value = user.username;
+                    form.querySelector('[name="email"]').value = user.email || '';
+                    form.querySelector('[name="is_staff"]').checked = user.is_staff;
+                    form.querySelector('[name="is_active"]').checked = user.is_active;
+                    
+                    editUserModal.show();
+                }
+            }
+        });
+    }
+    
+    function saveUser() {
+        var form = document.getElementById('editUserForm');
+        var formData = new FormData(form);
+        var userId = formData.get('user_id');
+        
+        var data = {
+            email: formData.get('email'),
+            is_staff: formData.get('is_staff') ? true : false,
+            is_active: formData.get('is_active') ? true : false
+        };
+        
+        fetchApi('/api/users/' + userId + '/', {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        }).then(res => {
+            if (res && !res.error) {
+                editUserModal.hide();
+                loadUsers();
+                alert('用户信息已更新');
+            } else {
+                alert('更新失败: ' + (res.error || '未知错误'));
+            }
+        });
+    }
+    
+    function showResetPasswordModal(userId, username) {
+        var form = document.getElementById('resetPasswordForm');
+        form.querySelector('[name="user_id"]').value = userId;
+        form.querySelector('[name="username"]').value = username;
+        form.querySelector('[name="new_password"]').value = '';
+        
+        resetPasswordModal.show();
+    }
+    
+    function resetPassword() {
+        var form = document.getElementById('resetPasswordForm');
+        var formData = new FormData(form);
+        var userId = formData.get('user_id');
+        var newPassword = formData.get('new_password');
+        
+        if (!newPassword) {
+            alert('请输入新密码');
+            return;
+        }
+        
+        fetchApi('/api/users/' + userId + '/reset_password/', {
+            method: 'POST',
+            body: JSON.stringify({ new_password: newPassword })
+        }).then(res => {
+            if (res && !res.error) {
+                resetPasswordModal.hide();
+                alert('密码重置成功');
+            } else {
+                alert('重置失败: ' + (res.error || '未知错误'));
+            }
+        });
+    }
+    
+    function deleteUser(userId) {
+        if (!confirm('确定要禁用此用户吗？')) {
+            return;
+        }
+        
+        fetchApi('/api/users/' + userId + '/', {
+            method: 'DELETE'
+        }).then(res => {
+            if (res && !res.error) {
+                loadUsers();
+                alert('用户已禁用');
+            } else {
+                alert('禁用失败: ' + (res.error || '未知错误'));
+            }
+        });
+    }
+</script>
+{% endblock %}

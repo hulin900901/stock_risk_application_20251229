@@ -1,0 +1,549 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2>市场排行榜</h2>
+            <div class="d-flex gap-2">
+                <select class="form-select form-select-sm" id="market-filter" style="width: 150px;" onchange="applyMarketFilter()">
+                    <option value="all">全部市场</option>
+                    <option value="sh_main">上证主板</option>
+                    <option value="sz_main">深证主板</option>
+                    <option value="cyb">创业板</option>
+                    <option value="kcb">科创板</option>
+                    <option value="bse">北交所</option>
+                </select>
+                <select class="form-select form-select-sm" id="cap-filter" style="width: 150px;" onchange="applyMarketFilter()">
+                    <option value="all">全部市值</option>
+                    <option value="large">大盘股(>500亿)</option>
+                    <option value="mid">中盘股(100-500亿)</option>
+                    <option value="small">小盘股(<100亿)</option>
+                </select>
+                <button class="btn btn-sm btn-outline-info" onclick="toggleCrossRanking()">
+                    <i class="fas fa-th"></i> 交叉排列
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 交叉排列面板 -->
+<div class="row mb-3" id="cross-ranking-panel" style="display: none;">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-th"></i> 多维度交叉排列
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="btn-group" role="group">
+                            <input type="checkbox" class="btn-check" id="cross-change" checked>
+                            <label class="btn btn-outline-primary btn-sm" for="cross-change">涨跌幅</label>
+                            
+                            <input type="checkbox" class="btn-check" id="cross-volume">
+                            <label class="btn btn-outline-primary btn-sm" for="cross-volume">成交量</label>
+                            
+                            <input type="checkbox" class="btn-check" id="cross-turnover">
+                            <label class="btn btn-outline-primary btn-sm" for="cross-turnover">换手率</label>
+                            
+                            <input type="checkbox" class="btn-check" id="cross-amplitude">
+                            <label class="btn btn-outline-primary btn-sm" for="cross-amplitude">振幅</label>
+                            
+                            <input type="checkbox" class="btn-check" id="cross-ratio">
+                            <label class="btn btn-outline-primary btn-sm" for="cross-ratio">量比</label>
+                        </div>
+                        <button class="btn btn-sm btn-success ms-3" onclick="calculateCrossRanking()">
+                            <i class="fas fa-calculator"></i> 计算综合排名
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>排名</th>
+                                        <th>股票</th>
+                                        <th>涨跌幅</th>
+                                        <th>成交量</th>
+                                        <th>换手率</th>
+                                        <th>振幅</th>
+                                        <th>量比</th>
+                                        <th>综合得分</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cross-ranking-list">
+                                    <tr><td colspan="8" class="text-center text-muted">请选择指标并点击"计算综合排名"</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 榜单切换标签 -->
+<ul class="nav nav-tabs mb-3" id="rankingTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="gainers-tab" data-bs-toggle="tab" data-bs-target="#gainers" type="button" role="tab">
+            <i class="fas fa-arrow-up text-danger"></i> 涨幅榜
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="losers-tab" data-bs-toggle="tab" data-bs-target="#losers" type="button" role="tab">
+            <i class="fas fa-arrow-down text-success"></i> 跌幅榜
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="volume-tab" data-bs-toggle="tab" data-bs-target="#volume" type="button" role="tab">
+            <i class="fas fa-chart-bar"></i> 成交额榜
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="turnover-tab" data-bs-toggle="tab" data-bs-target="#turnover" type="button" role="tab">
+            <i class="fas fa-sync-alt"></i> 换手率榜
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="amplitude-tab" data-bs-toggle="tab" data-bs-target="#amplitude" type="button" role="tab">
+            <i class="fas fa-wave-square"></i> 振幅榜
+        </button>
+    </li>
+</ul>
+
+<!-- 榜单内容 -->
+<div class="tab-content" id="rankingTabContent">
+    <!-- 涨幅榜 -->
+    <div class="tab-pane fade show active" id="gainers" role="tabpanel">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-trophy text-warning"></i> 涨幅榜 Top 50</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshRanking('gainers')">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">排名</th>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>涨跌额</th>
+                                <th>成交量</th>
+                                <th>成交额</th>
+                                <th>换手率</th>
+                                <th>振幅</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gainers-list">
+                            <tr><td colspan="10" class="text-center p-4"><div class="spinner-border text-primary"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 跌幅榜 -->
+    <div class="tab-pane fade" id="losers" role="tabpanel">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-arrow-trend-down"></i> 跌幅榜 Top 50</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshRanking('losers')">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">排名</th>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>涨跌额</th>
+                                <th>成交量</th>
+                                <th>成交额</th>
+                                <th>换手率</th>
+                                <th>振幅</th>
+                            </tr>
+                        </thead>
+                        <tbody id="losers-list">
+                            <tr><td colspan="10" class="text-center p-4"><div class="spinner-border text-primary"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 成交额榜 -->
+    <div class="tab-pane fade" id="volume" role="tabpanel">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-money-bill-wave"></i> 成交额榜 Top 50</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshRanking('volume')">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">排名</th>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>成交量</th>
+                                <th>成交额</th>
+                                <th>换手率</th>
+                                <th>振幅</th>
+                                <th>量比</th>
+                            </tr>
+                        </thead>
+                        <tbody id="volume-list">
+                            <tr><td colspan="10" class="text-center p-4"><div class="spinner-border text-primary"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 换手率榜 -->
+    <div class="tab-pane fade" id="turnover" role="tabpanel">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-exchange-alt"></i> 换手率榜 Top 50</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshRanking('turnover')">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">排名</th>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>换手率</th>
+                                <th>成交量</th>
+                                <th>成交额</th>
+                                <th>振幅</th>
+                                <th>量比</th>
+                            </tr>
+                        </thead>
+                        <tbody id="turnover-list">
+                            <tr><td colspan="10" class="text-center p-4"><div class="spinner-border text-primary"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 振幅榜 -->
+    <div class="tab-pane fade" id="amplitude" role="tabpanel">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-arrows-alt-v"></i> 振幅榜 Top 50</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshRanking('amplitude')">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">排名</th>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>振幅</th>
+                                <th>最高</th>
+                                <th>最低</th>
+                                <th>成交额</th>
+                                <th>换手率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="amplitude-list">
+                            <tr><td colspan="10" class="text-center p-4"><div class="spinner-border text-primary"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var currentRanking = 'gainers';
+    
+    // 格式化数字
+    function formatNumber(num, decimals) {
+        if (num === null || num === undefined || num === '-') return '-';
+        return parseFloat(num).toFixed(decimals || 2);
+    }
+    
+    // 格式化成交量（万手）
+    function formatVolume(vol) {
+        if (!vol) return '-';
+        return (vol / 10000).toFixed(2) + '万';
+    }
+    
+    // 格式化成交额（万元）
+    function formatAmount(amt) {
+        if (!amt) return '-';
+        if (amt >= 100000000) {
+            return (amt / 100000000).toFixed(2) + '亿';
+        }
+        return (amt / 10000).toFixed(2) + '万';
+    }
+    
+    // 加载排行榜数据
+    function loadRanking(type) {
+        currentRanking = type;
+        var listId = type + '-list';
+        
+        // 模拟数据 - 实际应该从API获取
+        var stocks = [];
+        for (var i = 1; i <= 50; i++) {
+            var change = 0;
+            if (type === 'gainers') {
+                change = 10 - i * 0.15 + Math.random() * 0.5;
+            } else if (type === 'losers') {
+                change = -10 + i * 0.15 - Math.random() * 0.5;
+            } else {
+                change = (Math.random() - 0.5) * 10;
+            }
+            
+            var price = 10 + Math.random() * 100;
+            var high = price + Math.random() * 5;
+            var low = price - Math.random() * 5;
+            var volume = Math.random() * 10000000;
+            var amount = volume * price;
+            var turnover = Math.random() * 20;
+            var amplitude = ((high - low) / low * 100);
+            
+            stocks.push({
+                rank: i,
+                code: ('60' + (1000 + i)).substring(0, 6),
+                name: '股票' + i,
+                price: price,
+                change_pct: change,
+                change: price * change / 100,
+                volume: volume,
+                amount: amount,
+                turnover: turnover,
+                amplitude: amplitude,
+                high: high,
+                low: low,
+                ratio: 1 + Math.random()
+            });
+        }
+        
+        // 根据类型排序
+        if (type === 'volume') {
+            stocks.sort((a, b) => b.amount - a.amount);
+        } else if (type === 'turnover') {
+            stocks.sort((a, b) => b.turnover - a.turnover);
+        } else if (type === 'amplitude') {
+            stocks.sort((a, b) => b.amplitude - a.amplitude);
+        }
+        
+        // 重新分配排名
+        stocks.forEach((stock, idx) => stock.rank = idx + 1);
+        
+        renderRankingTable(listId, stocks, type);
+    }
+    
+    // 渲染排行榜表格
+    function renderRankingTable(listId, stocks, type) {
+        var html = '';
+        
+        stocks.forEach(stock => {
+            var changeClass = stock.change_pct >= 0 ? 'text-danger' : 'text-success';
+            var rankBadge = '';
+            if (stock.rank <= 3) {
+                var badgeColors = ['warning', 'secondary', 'info'];
+                rankBadge = '<span class="badge bg-' + badgeColors[stock.rank-1] + '">' + stock.rank + '</span>';
+            } else {
+                rankBadge = stock.rank;
+            }
+            
+            html += '<tr>';
+            html += '<td>' + rankBadge + '</td>';
+            html += '<td>' + stock.code + '</td>';
+            html += '<td><strong>' + stock.name + '</strong></td>';
+            html += '<td>' + formatNumber(stock.price) + '</td>';
+            html += '<td class="' + changeClass + '"><strong>' + formatNumber(stock.change_pct) + '%</strong></td>';
+            
+            if (type === 'gainers' || type === 'losers') {
+                html += '<td class="' + changeClass + '">' + formatNumber(stock.change) + '</td>';
+                html += '<td>' + formatVolume(stock.volume) + '</td>';
+                html += '<td>' + formatAmount(stock.amount) + '</td>';
+                html += '<td>' + formatNumber(stock.turnover) + '%</td>';
+                html += '<td>' + formatNumber(stock.amplitude) + '%</td>';
+            } else if (type === 'volume') {
+                html += '<td>' + formatVolume(stock.volume) + '</td>';
+                html += '<td><strong>' + formatAmount(stock.amount) + '</strong></td>';
+                html += '<td>' + formatNumber(stock.turnover) + '%</td>';
+                html += '<td>' + formatNumber(stock.amplitude) + '%</td>';
+                html += '<td>' + formatNumber(stock.ratio) + '</td>';
+            } else if (type === 'turnover') {
+                html += '<td><strong>' + formatNumber(stock.turnover) + '%</strong></td>';
+                html += '<td>' + formatVolume(stock.volume) + '</td>';
+                html += '<td>' + formatAmount(stock.amount) + '</td>';
+                html += '<td>' + formatNumber(stock.amplitude) + '%</td>';
+                html += '<td>' + formatNumber(stock.ratio) + '</td>';
+            } else if (type === 'amplitude') {
+                html += '<td><strong>' + formatNumber(stock.amplitude) + '%</strong></td>';
+                html += '<td>' + formatNumber(stock.high) + '</td>';
+                html += '<td>' + formatNumber(stock.low) + '</td>';
+                html += '<td>' + formatAmount(stock.amount) + '</td>';
+                html += '<td>' + formatNumber(stock.turnover) + '%</td>';
+            }
+            
+            html += '</tr>';
+        });
+        
+        document.getElementById(listId).innerHTML = html;
+    }
+    
+    // 刷新排行榜
+    function refreshRanking(type) {
+        loadRanking(type);
+    }
+    
+    // 标签切换事件
+    document.getElementById('rankingTabs').addEventListener('shown.bs.tab', function(event) {
+        var tabId = event.target.getAttribute('data-bs-target').substring(1);
+        loadRanking(tabId);
+    });
+    
+    // 切换交叉排列面板
+    function toggleCrossRanking() {
+        var panel = document.getElementById('cross-ranking-panel');
+        if (panel.style.display === 'none') {
+            panel.style.display = 'block';
+        } else {
+            panel.style.display = 'none';
+        }
+    }
+    
+    // 应用市场筛选
+    var marketFilter = 'all';
+    var capFilter = 'all';
+    
+    function applyMarketFilter() {
+        marketFilter = document.getElementById('market-filter').value;
+        capFilter = document.getElementById('cap-filter').value;
+        loadRanking(currentRanking);
+    }
+    
+    // 计算交叉排名
+    function calculateCrossRanking() {
+        var selectedMetrics = {
+            change: document.getElementById('cross-change').checked,
+            volume: document.getElementById('cross-volume').checked,
+            turnover: document.getElementById('cross-turnover').checked,
+            amplitude: document.getElementById('cross-amplitude').checked,
+            ratio: document.getElementById('cross-ratio').checked
+        };
+        
+        var metricsCount = Object.values(selectedMetrics).filter(v => v).length;
+        if (metricsCount === 0) {
+            alert('请至少选择一个指标');
+            return;
+        }
+        
+        // 生成模拟数据
+        var stocks = [];
+        for (var i = 1; i <= 50; i++) {
+            var price = 10 + Math.random() * 100;
+            var change = (Math.random() - 0.5) * 10;
+            var volume = Math.random() * 10000000;
+            var turnover = Math.random() * 20;
+            var amplitude = Math.random() * 15;
+            var ratio = 0.5 + Math.random() * 2;
+            
+            // 计算综合得分（归一化后加权）
+            var score = 0;
+            if (selectedMetrics.change) score += (change + 10) / 20 * 100;
+            if (selectedMetrics.volume) score += (volume / 10000000) * 100;
+            if (selectedMetrics.turnover) score += (turnover / 20) * 100;
+            if (selectedMetrics.amplitude) score += (amplitude / 15) * 100;
+            if (selectedMetrics.ratio) score += ((ratio - 0.5) / 2) * 100;
+            score = score / metricsCount;
+            
+            stocks.push({
+                code: ('60' + (1000 + i)).substring(0, 6),
+                name: '股票' + i,
+                change: change,
+                volume: volume,
+                turnover: turnover,
+                amplitude: amplitude,
+                ratio: ratio,
+                score: score
+            });
+        }
+        
+        // 按综合得分排序
+        stocks.sort((a, b) => b.score - a.score);
+        
+        // 渲染结果
+        var html = '';
+        stocks.slice(0, 30).forEach((stock, idx) => {
+            var changeClass = stock.change >= 0 ? 'text-danger' : 'text-success';
+            var rankBadge = '';
+            if (idx < 3) {
+                var colors = ['warning', 'secondary', 'info'];
+                rankBadge = '<span class="badge bg-' + colors[idx] + '">' + (idx + 1) + '</span>';
+            } else {
+                rankBadge = idx + 1;
+            }
+            
+            html += '<tr>';
+            html += '<td>' + rankBadge + '</td>';
+            html += '<td><strong>' + stock.code + '</strong><br><small>' + stock.name + '</small></td>';
+            html += '<td class="' + changeClass + '">' + stock.change.toFixed(2) + '%</td>';
+            html += '<td>' + formatVolume(stock.volume) + '</td>';
+            html += '<td>' + stock.turnover.toFixed(2) + '%</td>';
+            html += '<td>' + stock.amplitude.toFixed(2) + '%</td>';
+            html += '<td>' + stock.ratio.toFixed(2) + '</td>';
+            html += '<td><strong class="text-primary">' + stock.score.toFixed(2) + '</strong></td>';
+            html += '</tr>';
+        });
+        
+        document.getElementById('cross-ranking-list').innerHTML = html;
+    }
+    
+    // 页面加载时初始化
+    loadRanking('gainers');
+    
+    // 定时刷新
+    setInterval(function() {
+        loadRanking(currentRanking);
+    }, 30000); // 每30秒刷新一次
+</script>
+{% endblock %}

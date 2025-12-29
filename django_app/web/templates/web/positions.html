@@ -1,0 +1,234 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2><i class="fas fa-briefcase"></i> 持仓管理</h2>
+    </div>
+</div>
+
+<!-- 持仓概览卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-coins"></i> 总持仓市值</h6>
+                <p class="card-text h4" id="total-market-value">¥0.00</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-dollar-sign"></i> 总成本</h6>
+                <p class="card-text h4" id="total-cost">¥0.00</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-chart-line"></i> 浮动盈亏</h6>
+                <p class="card-text h4" id="total-profit-loss">¥0.00</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body text-center">
+                <h6 class="card-title"><i class="fas fa-percentage"></i> 盈亏比例</h6>
+                <p class="card-text h4" id="profit-loss-percent">0.00%</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 持仓列表 -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list"></i> 当前持仓</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshPositions()">
+                    <i class="fas fa-sync"></i> 刷新
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>持仓数量</th>
+                                <th>成本价</th>
+                                <th>现价</th>
+                                <th>市值</th>
+                                <th>盈亏</th>
+                                <th>盈亏比例</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positions-table">
+                            <tr>
+                                <td colspan="8" class="text-center">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 持仓分布 -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie"></i> 持仓分布
+            </div>
+            <div class="card-body">
+                <div id="position-distribution-chart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var positionChart = echarts.init(document.getElementById('position-distribution-chart'));
+    
+    // 加载持仓数据
+    function loadPositions() {
+        fetchApi('/web/api/positions-data/').then(res => {
+            if (!res || !res.positions) {
+                document.getElementById('positions-table').innerHTML = 
+                    '<tr><td colspan="8" class="text-center text-muted">暂无持仓</td></tr>';
+                return;
+            }
+            
+            var positions = res.positions;
+            var totalMarketValue = 0;
+            var totalCost = 0;
+            var html = '';
+            var chartData = [];
+            
+            positions.forEach(pos => {
+                var shares = parseFloat(pos.shares || 0);
+                var costPrice = parseFloat(pos.cost || 0);
+                var currentPrice = parseFloat(pos.current || costPrice);
+                var marketValue = pos.market_value || (shares * currentPrice);
+                var cost = shares * costPrice;
+                var profitLoss = pos.profit || (marketValue - cost);
+                var profitLossPercent = pos.profit_rate || (cost > 0 ? (profitLoss / cost * 100) : 0);
+                
+                totalMarketValue += marketValue;
+                totalCost += cost;
+                
+                var plClass = profitLoss >= 0 ? 'text-success' : 'text-danger';
+                
+                html += `
+                    <tr>
+                        <td><strong>${pos.code || '-'}</strong></td>
+                        <td>${pos.name || '-'}</td>
+                        <td>${shares.toFixed(0)}</td>
+                        <td>¥${costPrice.toFixed(2)}</td>
+                        <td>¥${currentPrice.toFixed(2)}</td>
+                        <td>¥${marketValue.toLocaleString()}</td>
+                        <td class="${plClass}"><strong>¥${profitLoss.toFixed(2)}</strong></td>
+                        <td class="${plClass}"><strong>${profitLossPercent.toFixed(2)}%</strong></td>
+                    </tr>
+                `;
+                
+                if (marketValue > 0) {
+                    chartData.push({
+                        name: pos.name || pos.code || '未知',
+                        value: marketValue
+                    });
+                }
+            });
+            
+            if (html === '') {
+                html = '<tr><td colspan="8" class="text-center text-muted">暂无持仓</td></tr>';
+            }
+            
+            document.getElementById('positions-table').innerHTML = html;
+            
+            // 更新统计卡片
+            var totalProfitLoss = totalMarketValue - totalCost;
+            var totalPercent = totalCost > 0 ? (totalProfitLoss / totalCost * 100) : 0;
+            
+            document.getElementById('total-market-value').innerText = '¥' + totalMarketValue.toLocaleString();
+            document.getElementById('total-cost').innerText = '¥' + totalCost.toLocaleString();
+            document.getElementById('total-profit-loss').innerText = '¥' + totalProfitLoss.toFixed(2);
+            document.getElementById('profit-loss-percent').innerText = totalPercent.toFixed(2) + '%';
+            
+            // 更新颜色
+            var plClass = totalProfitLoss >= 0 ? 'bg-success' : 'bg-danger';
+            document.querySelector('#total-profit-loss').parentElement.parentElement.className = 'card ' + plClass + ' text-white';
+            
+            // 更新饼图
+            updateChart(chartData);
+        });
+    }
+    
+    // 更新持仓分布图表
+    function updateChart(data) {
+        if (data.length === 0) {
+            positionChart.setOption({
+                title: {
+                    text: '暂无持仓',
+                    left: 'center',
+                    top: 'center',
+                    textStyle: { color: '#999', fontSize: 14 }
+                }
+            });
+            return;
+        }
+        
+        positionChart.setOption({
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: ¥{c} ({d}%)'
+            },
+            legend: {
+                orient: 'vertical',
+                left: 'left',
+                top: '10%',
+                textStyle: { fontSize: 10 }
+            },
+            series: [{
+                type: 'pie',
+                radius: ['40%', '70%'],
+                center: ['60%', '50%'],
+                data: data,
+                emphasis: {
+                    itemStyle: {
+                        shadowBlur: 10,
+                        shadowOffsetX: 0,
+                        shadowColor: 'rgba(0, 0, 0, 0.5)'
+                    }
+                },
+                label: {
+                    formatter: '{b}\n{d}%',
+                    fontSize: 10
+                }
+            }]
+        });
+    }
+    
+    // 刷新持仓
+    function refreshPositions() {
+        loadPositions();
+    }
+    
+    // 页面加载时加载持仓
+    loadPositions();
+    
+    // 定时刷新（每分钟）
+    setInterval(loadPositions, 60000);
+</script>
+{% endblock %}

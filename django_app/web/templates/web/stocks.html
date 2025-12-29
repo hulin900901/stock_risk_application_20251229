@@ -1,0 +1,1082 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2>市场行情</h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" id="stock-search" class="form-control" placeholder="搜索股票代码或名称" autocomplete="off">
+        </div>
+        <div id="search-results" class="list-group mt-2 shadow" style="display: none; position: absolute; z-index: 1000; max-width: 500px; max-height: 300px; overflow-y: auto; background-color: white;"></div>
+    </div>
+    <div class="col-md-4 text-end">
+        <small class="text-muted">点击左侧股票列表加载K线图</small>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 左侧股票列表 -->
+    <div class="col-md-3">
+        <!-- 筛选控件 -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-filter"></i> 筛选条件</h6>
+            </div>
+            <div class="card-body p-3">
+                <div class="mb-2">
+                    <label class="form-label small mb-1">地区</label>
+                    <select class="form-select form-select-sm" id="area-filter" onchange="applyFilters()">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">行业</label>
+                    <select class="form-select form-select-sm" id="industry-filter" onchange="applyFilters()">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">市场</label>
+                    <select class="form-select form-select-sm" id="market-filter" onchange="applyFilters()">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">上市状态</label>
+                    <select class="form-select form-select-sm" id="list-status-filter" onchange="applyFilters()">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">排序</label>
+                    <select class="form-select form-select-sm" id="sort-filter" onchange="applyFilters()">
+                        <option value="code">代码</option>
+                        <option value="name">名称</option>
+                        <option value="change">涨跌幅</option>
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilters()">
+                    <i class="fas fa-redo"></i> 重置
+                </button>
+            </div>
+        </div>
+        
+        <div class="card" style="height: 450px; overflow-y: auto;">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-list"></i> 股票列表</h6>
+            </div>
+            <div class="list-group list-group-flush" id="stock-list">
+                <div class="text-center p-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧K线图 -->
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span id="chart-title" class="h5 mb-0">K线图</span>
+                        <small class="text-muted ms-2" id="stock-info"></small>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-timeline" onclick="switchChartType('timeline')">分时</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary active" id="btn-daily" onclick="switchChartType('daily')">日K</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-weekly" onclick="switchChartType('weekly')">周K</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-monthly" onclick="switchChartType('monthly')">月K</button>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2" id="indicator-controls">
+                    <small class="text-muted me-2">技术指标：</small>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" id="show-macd" checked onchange="toggleIndicator('macd')">
+                        <label class="form-check-label" for="show-macd">MACD</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" id="show-kdj" onchange="toggleIndicator('kdj')">
+                        <label class="form-check-label" for="show-kdj">KDJ</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" id="show-boll" onchange="toggleIndicator('boll')">
+                        <label class="form-check-label" for="show-boll">BOLL</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" id="show-rsi" onchange="toggleIndicator('rsi')">
+                        <label class="form-check-label" for="show-rsi">RSI</label>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="kline-chart" style="height: 500px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var klineChart = echarts.init(document.getElementById('kline-chart'));
+    var currentPeriod = 'daily';
+    var currentStock = null;
+    var allStocks = []; // 存储当前筛选的股票数据
+    var currentChartData = null; // 存储当前K线数据
+    var activeIndicators = { macd: true, kdj: false, boll: false, rsi: false }; // 活动指标
+    var currentFilters = { area: '', industry: '', market: '', list_status: '', sort: 'code' }; // 当前筛选条件
+    var currentPage = 1;
+    var pageSize = 100;
+    var totalCount = 0;
+    var isLoading = false;
+    var filterOptions = {}; // 筛选选项
+    
+    // 计算MA指标
+    function calculateMA(dayCount, data) {
+        var result = [];
+        for (var i = 0, len = data.length; i < len; i++) {
+            if (i < dayCount - 1) {
+                result.push(null);
+                continue;
+            }
+            var sum = 0;
+            for (var j = 0; j < dayCount; j++) {
+                sum += Number(data[i - j]);
+            }
+            result.push(Number((sum / dayCount).toFixed(2)));
+        }
+        return result;
+    }
+    
+    // 计算EMA
+    function calculateEMA(data, period) {
+        var result = [];
+        var multiplier = 2 / (period + 1);
+        result[0] = Number(data[0]);
+        for (var i = 1; i < data.length; i++) {
+            result[i] = (Number(data[i]) - Number(result[i-1])) * multiplier + Number(result[i-1]);
+        }
+        return result;
+    }
+    
+    // 计算MACD
+    function calculateMACD(closes) {
+        var ema12 = calculateEMA(closes, 12);
+        var ema26 = calculateEMA(closes, 26);
+        var dif = ema12.map((val, i) => val - ema26[i]);
+        var dea = calculateEMA(dif, 9);
+        var macd = dif.map((val, i) => (val - dea[i]) * 2);
+        return { dif: dif, dea: dea, macd: macd };
+    }
+    
+    // 计算BOLL布林带
+    function calculateBOLL(closes, period, stdDev) {
+        period = period || 20;
+        stdDev = stdDev || 2;
+        var ma = [];
+        var upper = [];
+        var lower = [];
+        
+        for (var i = 0; i < closes.length; i++) {
+            if (i < period - 1) {
+                ma.push(null);
+                upper.push(null);
+                lower.push(null);
+                continue;
+            }
+            var sum = 0;
+            for (var j = 0; j < period; j++) {
+                sum += Number(closes[i - j]);
+            }
+            var avg = sum / period;
+            ma.push(Number(avg.toFixed(4)));
+            
+            // 计算标准差
+            var variance = 0;
+            for (var j = 0; j < period; j++) {
+                variance += Math.pow(Number(closes[i - j]) - avg, 2);
+            }
+            var std = Math.sqrt(variance / period);
+            upper.push(Number((avg + stdDev * std).toFixed(4)));
+            lower.push(Number((avg - stdDev * std).toFixed(4)));
+        }
+        return { middle: ma, upper: upper, lower: lower };
+    }
+    
+    // 计算RSI
+    function calculateRSI(closes, period) {
+        period = period || 14;
+        var rsi = [];
+        var gains = [];
+        var losses = [];
+        
+        for (var i = 1; i < closes.length; i++) {
+            var diff = Number(closes[i]) - Number(closes[i - 1]);
+            gains.push(diff > 0 ? diff : 0);
+            losses.push(diff < 0 ? -diff : 0);
+        }
+        
+        for (var i = 0; i < closes.length; i++) {
+            if (i < period) {
+                rsi.push(null);
+                continue;
+            }
+            var avgGain = gains.slice(i - period, i).reduce((a, b) => a + b, 0) / period;
+            var avgLoss = losses.slice(i - period, i).reduce((a, b) => a + b, 0) / period;
+            if (avgLoss === 0) {
+                rsi.push(100);
+            } else {
+                var rs = avgGain / avgLoss;
+                rsi.push(Number((100 - (100 / (1 + rs))).toFixed(4)));
+            }
+        }
+        return rsi;
+    }
+    
+    // 计算KDJ
+    function calculateKDJ(data, n, m1, m2) {
+        n = n || 9;
+        m1 = m1 || 3;
+        m2 = m2 || 3;
+        var k = [];
+        var d = [];
+        var j = [];
+        var rsv = [];
+        
+        for (var i = 0; i < data.length; i++) {
+            if (i < n - 1) {
+                rsv.push(50);
+                k.push(50);
+                d.push(50);
+                j.push(50);
+                continue;
+            }
+            
+            var slice = data.slice(i - n + 1, i + 1);
+            // d is [open, close, low, high]
+            var lowN = Math.min(...slice.map(d => {
+                var val = Number(d[2]); // low
+                return isNaN(val) ? Infinity : val;
+            }).filter(v => v !== Infinity));
+            var highN = Math.max(...slice.map(d => {
+                var val = Number(d[3]); // high
+                return isNaN(val) ? -Infinity : val;
+            }).filter(v => v !== -Infinity));
+            var closeN = Number(slice[slice.length - 1][1]); // close
+            
+            // 如果数据无效，使用默认值
+            if (!isFinite(lowN) || !isFinite(highN) || isNaN(closeN)) {
+                rsv.push(50);
+                k.push(50);
+                d.push(50);
+                j.push(50);
+                continue;
+            }
+            
+            var rsvVal = highN === lowN ? 50 : ((closeN - lowN) / (highN - lowN)) * 100;
+            rsv.push(rsvVal);
+            
+            var kVal = i === n - 1 ? rsvVal : (k[i - 1] * (m1 - 1) / m1 + rsvVal / m1);
+            k.push(kVal);
+            
+            var dVal = i === n - 1 ? kVal : (d[i - 1] * (m2 - 1) / m2 + kVal / m2);
+            d.push(dVal);
+            
+            j.push(3 * kVal - 2 * dVal);
+        }
+        
+        return { k: k, d: d, j: j };
+    }
+    
+    // 加载筛选选项
+    function loadFilterOptions() {
+        fetchApi('/api/stocks/filter_options/').then(res => {
+            if (!res) return;
+            
+            filterOptions = res;
+            
+            // 填充地区下拉框
+            if (res.area && res.area.length > 0) {
+                var areaSelect = document.getElementById('area-filter');
+                res.area.forEach(area => {
+                    var option = document.createElement('option');
+                    option.value = area;
+                    option.text = area;
+                    areaSelect.appendChild(option);
+                });
+            }
+            
+            // 填充行业下拉框
+            if (res.industry && res.industry.length > 0) {
+                var industrySelect = document.getElementById('industry-filter');
+                res.industry.forEach(industry => {
+                    var option = document.createElement('option');
+                    option.value = industry;
+                    option.text = industry;
+                    industrySelect.appendChild(option);
+                });
+            }
+            
+            // 填充市场下拉框
+            if (res.market && res.market.length > 0) {
+                var marketSelect = document.getElementById('market-filter');
+                res.market.forEach(market => {
+                    var option = document.createElement('option');
+                    option.value = market;
+                    option.text = market;
+                    marketSelect.appendChild(option);
+                });
+            }
+            
+            // 填充上市状态下拉框
+            if (res.list_status && res.list_status.length > 0) {
+                var statusSelect = document.getElementById('list-status-filter');
+                res.list_status.forEach(status => {
+                    var option = document.createElement('option');
+                    option.value = status;
+                    option.text = status === 'L' ? '上市' : status === 'D' ? '退市' : status === 'P' ? '暂停' : status;
+                    statusSelect.appendChild(option);
+                });
+            }
+        }).catch(err => {
+            console.error('加载筛选选项失败:', err);
+        });
+    }
+    
+    // 加载股票列表
+    function loadStockList(reset = false) {
+        if (isLoading) return;
+        
+        if (reset) {
+            currentPage = 1;
+            allStocks = [];
+        }
+        
+        isLoading = true;
+        var listEl = document.getElementById('stock-list');
+        
+        if (currentPage === 1) {
+            listEl.innerHTML = '<div class="text-center p-3"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">加载中...</span></div></div>';
+        }
+        
+        // 构建查询参数
+        var params = new URLSearchParams();
+        params.append('limit', pageSize);
+        params.append('offset', (currentPage - 1) * pageSize);
+        
+        if (currentFilters.area) {
+            params.append('area', currentFilters.area);
+        }
+        if (currentFilters.industry) {
+            params.append('industry', currentFilters.industry);
+        }
+        if (currentFilters.market) {
+            params.append('market', currentFilters.market);
+        }
+        if (currentFilters.list_status) {
+            params.append('list_status', currentFilters.list_status);
+        }
+        params.append('ordering', getSortField(currentFilters.sort));
+        
+        fetchApi('/api/stocks/?' + params.toString()).then(res => {
+            isLoading = false;
+            if (!res || !res.results) {
+                listEl.innerHTML = '<div class="p-3 text-danger">加载失败</div>';
+                return;
+            }
+            
+            totalCount = res.count || 0;
+            
+            if (currentPage === 1) {
+                allStocks = res.results;
+            } else {
+                allStocks = allStocks.concat(res.results);
+            }
+            
+            renderStockList(allStocks);
+            
+            // 如果还有更多数据，显示加载更多按钮
+            if (allStocks.length < totalCount) {
+                var loadMoreBtn = document.createElement('div');
+                loadMoreBtn.className = 'text-center p-2';
+                loadMoreBtn.innerHTML = '<button class="btn btn-sm btn-outline-primary" onclick="loadMore()">加载更多 (' + allStocks.length + '/' + totalCount + ')</button>';
+                listEl.appendChild(loadMoreBtn);
+            }
+        }).catch(err => {
+            isLoading = false;
+            listEl.innerHTML = '<div class="p-3 text-danger">加载失败：' + err.message + '</div>';
+        });
+    }
+    
+    // 加载更多
+    function loadMore() {
+        currentPage++;
+        loadStockList(false);
+    }
+    
+    // 转换排序字段
+    function getSortField(sortBy) {
+        if (sortBy === 'code') return 'ts_code';
+        if (sortBy === 'name') return 'name';
+        if (sortBy === 'change') return '-pct_change'; // 降序
+        return 'ts_code';
+    }
+    
+    // 渲染股票列表
+    function renderStockList(stocks) {
+        var html = '';
+        stocks.forEach(stock => {
+            var code = stock.ts_code || stock.symbol || '';
+            var name = stock.name || '';
+            html += `
+                <a href="#" class="list-group-item list-group-item-action" 
+                   onclick="selectStock('${code}', '${name}'); return false;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${code}</strong>
+                            <small class="text-muted ms-2">${name}</small>
+                        </div>
+                    </div>
+                </a>
+            `;
+        });
+        document.getElementById('stock-list').innerHTML = html || '<div class="p-3 text-muted">无符合条件的股票</div>';
+    }
+    
+    // 应用筛选
+    function applyFilters() {
+        currentFilters.area = document.getElementById('area-filter').value;
+        currentFilters.industry = document.getElementById('industry-filter').value;
+        currentFilters.market = document.getElementById('market-filter').value;
+        currentFilters.list_status = document.getElementById('list-status-filter').value;
+        currentFilters.sort = document.getElementById('sort-filter').value;
+        
+        // 重新从后端加载数据
+        loadStockList(true);
+    }
+    
+    // 重置筛选
+    function resetFilters() {
+        document.getElementById('area-filter').value = '';
+        document.getElementById('industry-filter').value = '';
+        document.getElementById('market-filter').value = '';
+        document.getElementById('list-status-filter').value = '';
+        document.getElementById('sort-filter').value = 'code';
+        currentFilters = { area: '', industry: '', market: '', list_status: '', sort: 'code' };
+        loadStockList(true);
+    }
+    
+    // 选择股票
+    function selectStock(tsCode, name) {
+        currentStock = { ts_code: tsCode, name: name };
+        document.getElementById('chart-title').innerText = name;
+        document.getElementById('stock-info').innerText = tsCode;
+        
+        // 根据当前周期类型加载数据
+        if (currentPeriod === 'timeline') {
+            renderTimeline();
+        } else {
+            loadStockData();
+        }
+    }
+    
+    // 搜索股票
+    var searchTimeout;
+    document.getElementById('stock-search').addEventListener('input', function(e) {
+        clearTimeout(searchTimeout);
+        var query = e.target.value.trim();
+        
+        if (query.length < 1) {
+            document.getElementById('search-results').style.display = 'none';
+            return;
+        }
+        
+        searchTimeout = setTimeout(() => {
+            fetchApi('/api/stocks/?search=' + encodeURIComponent(query) + '&limit=20').then(res => {
+                if (!res || !res.results) return;
+                
+                var html = '';
+                res.results.forEach(stock => {
+                    html += `
+                        <a href="#" class="list-group-item list-group-item-action" 
+                           onclick="selectStockFromSearch('${stock.ts_code}', '${stock.name}'); return false;">
+                            <strong>${stock.ts_code}</strong> - ${stock.name}
+                        </a>
+                    `;
+                });
+                
+                var resultsDiv = document.getElementById('search-results');
+                if (html) {
+                    resultsDiv.innerHTML = html;
+                    resultsDiv.style.display = 'block';
+                } else {
+                    resultsDiv.innerHTML = '<div class="list-group-item">未找到结果</div>';
+                    resultsDiv.style.display = 'block';
+                }
+            });
+        }, 300);
+    });
+    
+    // 从搜索结果选择
+    function selectStockFromSearch(tsCode, name) {
+        document.getElementById('search-results').style.display = 'none';
+        document.getElementById('stock-search').value = '';
+        selectStock(tsCode, name);
+    }
+    
+    // 点击其他地方关闭搜索结果
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#stock-search') && !e.target.closest('#search-results')) {
+            document.getElementById('search-results').style.display = 'none';
+        }
+    });
+    
+    // 切换图表类型（分时/K线）
+    function switchChartType(type) {
+        currentPeriod = type;
+        // Update button states
+        ['timeline', 'daily', 'weekly', 'monthly'].forEach(t => {
+            var btn = document.getElementById('btn-' + t);
+            if (btn) {
+                btn.classList.toggle('active', t === type);
+            }
+        });
+        
+        // 隐藏/显示技术指标选择
+        var indicatorDiv = document.getElementById('indicator-controls');
+        if (indicatorDiv) {
+            indicatorDiv.style.display = type === 'timeline' ? 'none' : 'flex';
+        }
+        
+        if (!currentStock) {
+            alert('请先选择股票');
+            return;
+        }
+        
+        if (type === 'timeline') {
+            renderTimeline();
+        } else {
+            loadStockData();
+        }
+    }
+    
+    function loadStockData() {
+        if (!currentStock) {
+            alert('请选择股票');
+            return;
+        }
+        var code = currentStock.ts_code;
+        klineChart.showLoading();
+        
+        var url = `/api/charts/candlestick/?ts_code=${code}&period=${currentPeriod}`;
+        
+        fetchApi(url).then(res => {
+            klineChart.hideLoading();
+            console.log('API返回数据:', res);
+            
+            if (!res) {
+                alert('API请求失败，请检查网络或登录状态');
+                return;
+            }
+            
+            if (!res.data || res.data.length === 0) {
+                alert('未获取到' + currentPeriod + '数据，股票代码: ' + code);
+                return;
+            }
+            
+            var data = res.data;
+            
+            // 简单验证数据
+            if (!data || data.length === 0) {
+                alert('没有获取到K线数据');
+                return;
+            }
+            
+            // ECharts K线数据格式: [open, close, low, high]
+            var dates = data.map(item => item.date || '');
+            var values = data.map(item => [
+                Number(item.open) || 0,
+                Number(item.close) || 0,
+                Number(item.low) || 0,
+                Number(item.high) || 0
+            ]);
+            var volumes = data.map(item => Number(item.volume) || 0);
+            var closes = data.map(item => Number(item.close) || 0);
+            
+            // 存储当前图表数据
+            currentChartData = {
+                dates: dates,
+                values: values,
+                volumes: volumes,
+                closes: closes,
+                data: data
+            };
+            
+            renderChart();
+        }).catch(err => {
+            klineChart.hideLoading();
+            console.error('加载K线数据失败:', err);
+            alert('加载K线数据失败，请重试');
+        });
+    }
+    
+    // 渲染图表
+    function renderChart() {
+        if (!currentChartData) return;
+        
+        var dates = currentChartData.dates;
+        var values = currentChartData.values;
+        var volumes = currentChartData.volumes;
+        var closes = currentChartData.closes;
+        var data = currentChartData.data;
+        
+        // 计算MA指标
+        var ma5 = calculateMA(5, closes);
+        var ma10 = calculateMA(10, closes);
+        var ma20 = calculateMA(20, closes);
+        var ma60 = calculateMA(60, closes);
+            
+            // 获取最新价格信息
+            var latestData = data[data.length - 1];
+            var latestPrice = Number(latestData.close);
+            // 用前一日收盘价计算
+            var prevClose = data.length > 1 ? Number(data[data.length - 2].close) : Number(latestData.open);
+            var priceChange = latestPrice - prevClose;
+            var priceChangePercent = prevClose ? (priceChange / prevClose * 100).toFixed(2) : '0.00';
+            var priceColor = priceChange >= 0 ? '#ec0000' : '#00da3c';
+            
+            // 更新标题显示价格和涨跌
+            document.getElementById('chart-title').innerHTML = 
+                currentStock.name + 
+                ' <span style="color: ' + priceColor + '; font-size: 1.2em; font-weight: bold;">' + 
+                '￥' + latestPrice.toFixed(2) + 
+                ' <small>(' + (priceChange >= 0 ? '+' : '') + priceChangePercent + '%)</small></span>';
+            
+            // 构建图表配置
+            var legendData = ['K线', 'MA5', 'MA10', 'MA20', 'MA60'];
+            var grids = [];
+            var xAxes = [];
+            var yAxes = [];
+            var series = [];
+            var gridIndex = 0;
+            
+            // 计算活动指标数量
+            var indicatorCount = Object.values(activeIndicators).filter(v => v).length;
+            var mainHeight = indicatorCount > 0 ? 45 : 70;
+            var volumeHeight = 12;
+            var indicatorHeight = indicatorCount > 0 ? (100 - mainHeight - volumeHeight - 8) / indicatorCount : 0;
+            var currentTop = 12;
+            
+            // 主图K线区域
+            var mainGridIndex = gridIndex;
+            grids.push({ left: '3%', right: '3%', top: currentTop + '%', height: mainHeight + '%' });
+            xAxes.push({
+                type: 'category',
+                data: dates,
+                scale: true,
+                boundaryGap: false,
+                axisLine: { onZero: false },
+                splitLine: { show: false },
+                axisLabel: { show: false },
+                gridIndex: mainGridIndex
+            });
+            yAxes.push({ scale: true, splitArea: { show: true }, gridIndex: mainGridIndex });
+            gridIndex++;
+            currentTop += mainHeight + 1;
+            
+            // K线
+            series.push({
+                name: 'K线',
+                type: 'candlestick',
+                data: values,
+                itemStyle: {
+                    color: '#ec0000',
+                    color0: '#00da3c',
+                    borderColor: '#8A0000',
+                    borderColor0: '#008F28'
+                },
+                xAxisIndex: mainGridIndex,
+                yAxisIndex: mainGridIndex
+            });
+            
+            // MA线
+            series.push(
+                { name: 'MA5', type: 'line', data: ma5, smooth: true, lineStyle: { width: 1, color: '#0000ff' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex },
+                { name: 'MA10', type: 'line', data: ma10, smooth: true, lineStyle: { width: 1, color: '#ff00ff' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex },
+                { name: 'MA20', type: 'line', data: ma20, smooth: true, lineStyle: { width: 1, color: '#ffa500' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex },
+                { name: 'MA60', type: 'line', data: ma60, smooth: true, lineStyle: { width: 1, color: '#00ff00' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex }
+            );
+            
+            // BOLL指标
+            if (activeIndicators.boll) {
+                var boll = calculateBOLL(closes, 20, 2);
+                legendData.push('BOLL-UP', 'BOLL-MID', 'BOLL-LOW');
+                series.push(
+                    { name: 'BOLL-UP', type: 'line', data: boll.upper, lineStyle: { width: 1, color: '#ff69b4', type: 'dashed' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex },
+                    { name: 'BOLL-MID', type: 'line', data: boll.middle, lineStyle: { width: 1, color: '#ff1493' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex },
+                    { name: 'BOLL-LOW', type: 'line', data: boll.lower, lineStyle: { width: 1, color: '#ff69b4', type: 'dashed' }, showSymbol: false, xAxisIndex: mainGridIndex, yAxisIndex: mainGridIndex }
+                );
+            }
+            
+            // MACD指标
+            if (activeIndicators.macd) {
+                var macdGridIndex = gridIndex;
+                var macd = calculateMACD(closes);
+                legendData.push('DIF', 'DEA', 'MACD');
+                grids.push({ left: '3%', right: '3%', top: currentTop + '%', height: indicatorHeight + '%' });
+                xAxes.push({
+                    type: 'category',
+                    data: dates,
+                    gridIndex: macdGridIndex,
+                    axisLabel: { show: false },
+                    splitLine: { show: false }
+                });
+                yAxes.push({ scale: true, gridIndex: macdGridIndex, splitNumber: 2 });
+                series.push(
+                    { name: 'DIF', type: 'line', data: macd.dif, lineStyle: { width: 1, color: '#ff0000' }, showSymbol: false, xAxisIndex: macdGridIndex, yAxisIndex: macdGridIndex },
+                    { name: 'DEA', type: 'line', data: macd.dea, lineStyle: { width: 1, color: '#0000ff' }, showSymbol: false, xAxisIndex: macdGridIndex, yAxisIndex: macdGridIndex },
+                    { name: 'MACD', type: 'bar', data: macd.macd, itemStyle: { color: function(p) { return p.value >= 0 ? '#ec0000' : '#00da3c'; } }, xAxisIndex: macdGridIndex, yAxisIndex: macdGridIndex }
+                );
+                gridIndex++;
+                currentTop += indicatorHeight + 1;
+            }
+            
+            // KDJ指标
+            if (activeIndicators.kdj) {
+                var kdjGridIndex = gridIndex;
+                var kdj = calculateKDJ(values, 9, 3, 3);
+                legendData.push('K', 'D', 'J');
+                grids.push({ left: '3%', right: '3%', top: currentTop + '%', height: indicatorHeight + '%' });
+                xAxes.push({
+                    type: 'category',
+                    data: dates,
+                    gridIndex: kdjGridIndex,
+                    axisLabel: { show: false },
+                    splitLine: { show: false }
+                });
+                yAxes.push({ scale: true, gridIndex: kdjGridIndex, splitNumber: 2, min: 0, max: 100 });
+                series.push(
+                    { name: 'K', type: 'line', data: kdj.k, lineStyle: { width: 1, color: '#0000ff' }, showSymbol: false, xAxisIndex: kdjGridIndex, yAxisIndex: kdjGridIndex },
+                    { name: 'D', type: 'line', data: kdj.d, lineStyle: { width: 1, color: '#ffa500' }, showSymbol: false, xAxisIndex: kdjGridIndex, yAxisIndex: kdjGridIndex },
+                    { name: 'J', type: 'line', data: kdj.j, lineStyle: { width: 1, color: '#ff00ff' }, showSymbol: false, xAxisIndex: kdjGridIndex, yAxisIndex: kdjGridIndex }
+                );
+                gridIndex++;
+                currentTop += indicatorHeight + 1;
+            }
+            
+            // RSI指标
+            if (activeIndicators.rsi) {
+                var rsiGridIndex = gridIndex;
+                var rsi = calculateRSI(closes, 14);
+                legendData.push('RSI');
+                grids.push({ left: '3%', right: '3%', top: currentTop + '%', height: indicatorHeight + '%' });
+                xAxes.push({
+                    type: 'category',
+                    data: dates,
+                    gridIndex: rsiGridIndex,
+                    axisLabel: { show: false },
+                    splitLine: { show: false }
+                });
+                yAxes.push({ scale: true, gridIndex: rsiGridIndex, splitNumber: 2, min: 0, max: 100 });
+                series.push(
+                    { name: 'RSI', type: 'line', data: rsi, lineStyle: { width: 2, color: '#ff00ff' }, showSymbol: false, xAxisIndex: rsiGridIndex, yAxisIndex: rsiGridIndex }
+                );
+                gridIndex++;
+                currentTop += indicatorHeight + 1;
+            }
+            
+            // 成交量区域
+            var volumeGridIndex = gridIndex;
+            grids.push({ left: '3%', right: '3%', top: currentTop + '%', height: volumeHeight + '%' });
+            xAxes.push({
+                type: 'category',
+                data: dates,
+                gridIndex: volumeGridIndex,
+                axisLine: { onZero: false }
+            });
+            yAxes.push({ scale: true, gridIndex: volumeGridIndex, splitNumber: 2, axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false } });
+            series.push({
+                name: '成交量',
+                type: 'bar',
+                data: volumes,
+                xAxisIndex: volumeGridIndex,
+                yAxisIndex: volumeGridIndex,
+                itemStyle: {
+                    color: function(params) {
+                        var idx = params.dataIndex;
+                        if (idx === 0) return '#ec0000';
+                        return values[idx][1] > values[idx][0] ? '#ec0000' : '#00da3c';
+                    }
+                }
+            });
+            
+            // 构建 dataZoom 配置
+            var allXAxisIndices = xAxes.map((_, i) => i);
+            
+            var option = {
+                animation: false,
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { 
+                        type: 'cross',
+                        link: { xAxisIndex: 'all' }
+                    },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#ccc',
+                    borderWidth: 1,
+                    textStyle: { color: '#333' },
+                    confine: true
+                },
+                legend: {
+                    data: legendData,
+                    top: 10,
+                    selected: legendData.reduce((obj, name) => { obj[name] = true; return obj; }, {})
+                },
+                grid: grids,
+                xAxis: xAxes,
+                yAxis: yAxes,
+                dataZoom: [
+                    {
+                        type: 'inside',
+                        xAxisIndex: allXAxisIndices,
+                        start: 70,
+                        end: 100
+                    },
+                    {
+                        show: true,
+                        xAxisIndex: allXAxisIndices,
+                        type: 'slider',
+                        bottom: '2%',
+                        start: 70,
+                        end: 100
+                    }
+                ],
+                series: series
+            };
+            
+            klineChart.setOption(option, true);
+    }
+    
+    // 渲染分时图
+    function renderTimeline() {
+        if (!currentStock) {
+            alert('请选择股票');
+            return;
+        }
+        
+        var code = currentStock.ts_code;
+        klineChart.showLoading();
+        
+        // 获取今日日期 YYYY-MM-DD
+        var today = new Date();
+        var tradeDate = today.toISOString().split('T')[0];
+        
+        var url = `/api/charts/intraday/?ts_code=${code}&trade_date=${tradeDate}&period=1`;
+        
+        fetchApi(url).then(res => {
+            klineChart.hideLoading();
+            console.log('分时API返回数据:', res);
+            
+            if (!res) {
+                alert('API请求失败，请检查网络或登录状态');
+                return;
+            }
+            
+            if (!res.data || res.data.length === 0) {
+                alert('未获取到分时数据，可能非交易日或数据源暂不可用\n股票代码: ' + code + '\n日期: ' + tradeDate);
+                return;
+            }
+            
+            var data = res.data;
+            
+            // 如果是历史数据，显示提示
+            if (res.is_historical && res.message) {
+                var infoHtml = '<div class="alert alert-info alert-dismissible fade show" role="alert" style="position: absolute; top: 10px; right: 10px; z-index: 1000; max-width: 400px;">' +
+                    '<i class="fas fa-info-circle"></i> ' + res.message +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                    '</div>';
+                document.getElementById('kline-chart').insertAdjacentHTML('beforebegin', infoHtml);
+            }
+            
+            // 简单验证数据
+            if (!data || data.length === 0) {
+                alert('没有获取到分时数据');
+                return;
+            }
+            
+            // 从第一个数据点估算昨收价
+            var yesterdayClose = data.length > 0 ? Number(data[0].price) * 0.99 : 10;
+            
+            var times = data.map(item => item.time || '');
+            var prices = data.map(item => Number(item.price) || 0);
+            var avgPrices = data.map(item => Number(item.avg_price || item.price) || 0);
+            var volumes = data.map(item => Number(item.volume) || 0);
+            
+            // 更新标题显示当前价格和涨跌
+            var latestPrice = prices[prices.length - 1];
+            var priceChange = latestPrice - yesterdayClose;
+            var priceChangePercent = yesterdayClose ? (priceChange / yesterdayClose * 100).toFixed(2) : '0.00';
+            var priceColor = priceChange >= 0 ? '#ec0000' : '#00da3c';
+            
+            document.getElementById('chart-title').innerHTML = 
+                currentStock.name + 
+                ' <span style="color: ' + priceColor + '; font-size: 1.2em; font-weight: bold;">' + 
+                '￥' + latestPrice.toFixed(2) + 
+                ' <small>(' + (priceChange >= 0 ? '+' : '') + priceChangePercent + '%)</small></span>';
+            
+            var option = {
+            animation: false,
+            backgroundColor: '#fff',
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { 
+                    type: 'line',
+                    lineStyle: { type: 'dashed' }
+                },
+                formatter: function(params) {
+                    if (!params || params.length === 0) return '';
+                    var price = Number(params[0].data) || 0;
+                    var avg = params.length > 1 ? (Number(params[1].data) || 0) : price;
+                    var vol = params.length > 2 ? (Number(params[2].data) || 0) : 0;
+                    if (isNaN(price)) price = 0;
+                    if (isNaN(avg)) avg = 0;
+                    if (isNaN(vol)) vol = 0;
+                    var change = yesterdayClose > 0 ? ((price - yesterdayClose) / yesterdayClose * 100).toFixed(2) : '0.00';
+                    return params[0].name + '<br/>'
+                        + '价格: ' + price.toFixed(2) + ' (' + (change >= 0 ? '+' : '') + change + '%)' + '<br/>'
+                        + '均价: ' + avg.toFixed(2) + '<br/>'
+                        + '成交量: ' + vol;
+                }
+            },
+            grid: [
+                { left: '3%', right: '3%', top: '10%', height: '60%' },
+                { left: '3%', right: '3%', top: '75%', height: '15%' }
+            ],
+            xAxis: [
+                {
+                    type: 'category',
+                    data: times,
+                    boundaryGap: false,
+                    axisLine: { onZero: false },
+                    gridIndex: 0,
+                    axisLabel: {
+                        formatter: function(value, index) {
+                            return index % 60 === 0 ? value : '';
+                        }
+                    }
+                },
+                {
+                    type: 'category',
+                    data: times,
+                    gridIndex: 1,
+                    axisLabel: { show: false }
+                }
+            ],
+            yAxis: [
+                {
+                    scale: true,
+                    splitNumber: 4,
+                    axisLine: { show: false },
+                    splitLine: { 
+                        lineStyle: { type: 'dashed' },
+                        show: true
+                    },
+                    gridIndex: 0,
+                    position: 'right',
+                    axisLabel: {
+                        formatter: function(value) {
+                            var pct = ((value - yesterdayClose) / yesterdayClose * 100).toFixed(2);
+                            return value.toFixed(2) + '\\n' + pct + '%';
+                        },
+                        color: function(value) {
+                            return value >= yesterdayClose ? '#ec0000' : '#00da3c';
+                        }
+                    }
+                },
+                {
+                    scale: true,
+                    gridIndex: 1,
+                    splitNumber: 2,
+                    axisLabel: { show: false },
+                    axisLine: { show: false },
+                    axisTick: { show: false },
+                    splitLine: { show: false }
+                }
+            ],
+            visualMap: {
+                show: false,
+                seriesIndex: 0,
+                pieces: [
+                    { gt: yesterdayClose, color: '#ec0000' },
+                    { lte: yesterdayClose, color: '#00da3c' }
+                ]
+            },
+            series: [
+                {
+                    name: '价格',
+                    type: 'line',
+                    data: prices,
+                    smooth: false,
+                    lineStyle: { width: 1.5 },
+                    showSymbol: false,
+                    xAxisIndex: 0,
+                    yAxisIndex: 0,
+                    areaStyle: { opacity: 0.1 }
+                },
+                {
+                    name: '均价',
+                    type: 'line',
+                    data: avgPrices,
+                    smooth: false,
+                    lineStyle: { width: 1, color: '#f39c12', type: 'dashed' },
+                    showSymbol: false,
+                    xAxisIndex: 0,
+                    yAxisIndex: 0
+                },
+                {
+                    name: '成交量',
+                    type: 'bar',
+                    data: volumes,
+                    xAxisIndex: 1,
+                    yAxisIndex: 1,
+                    itemStyle: {
+                        color: function(params) {
+                            var idx = params.dataIndex;
+                            if (idx === 0) return '#ec0000';
+                            return prices[idx] >= prices[idx-1] ? '#ec0000' : '#00da3c';
+                        }
+                    }
+                }
+            ]
+        };
+        
+        klineChart.setOption(option, true);
+        }).catch(err => {
+            klineChart.hideLoading();
+            console.error('加载分时数据失败:', err);
+            alert('加载分时数据失败，请重试');
+        });
+    }
+    
+    // 切换指标
+    function toggleIndicator(indicator) {
+        activeIndicators[indicator] = document.getElementById('show-' + indicator).checked;
+        if (currentChartData) {
+            renderChart();
+        }
+    }
+    
+    // 页面加载时初始化
+    loadFilterOptions(); // 先加载筛选选项
+    loadStockList(); // 再加载股票列表
+</script>
+{% endblock %}

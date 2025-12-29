@@ -1,0 +1,439 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2>智能选股</h2>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 左侧筛选条件 -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-filter"></i> 筛选条件
+            </div>
+            <div class="card-body">
+                <h6 class="text-muted mb-3">技术指标</h6>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="macd-gold">
+                    <label class="form-check-label" for="macd-gold">MACD金叉</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="kdj-low">
+                    <label class="form-check-label" for="kdj-low">KDJ低位(<20)</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="rsi-oversold">
+                    <label class="form-check-label" for="rsi-oversold">RSI超卖(<30)</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="ma-bullish">
+                    <label class="form-check-label" for="ma-bullish">均线多头排列</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="breakout-high">
+                    <label class="form-check-label" for="breakout-high">突破20日新高</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="volume-price">
+                    <label class="form-check-label" for="volume-price">量价齐升</label>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3">市场表现</h6>
+                <div class="mb-3">
+                    <label class="form-label small">涨幅(%)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="change-min" placeholder="最小" step="0.1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="change-max" placeholder="最大" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">换手率(%)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="turnover-min" placeholder="最小" step="0.1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="turnover-max" placeholder="最大" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">成交额(万元)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="amount-min" placeholder="最小">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="amount-max" placeholder="最大">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">振幅(%)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="amplitude-min" placeholder="最小" step="0.1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="amplitude-max" placeholder="最大" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3">板块分类</h6>
+                <div class="mb-3">
+                    <label class="form-label small">选择板块</label>
+                    <select class="form-select form-select-sm" id="sector-select" multiple size="5">
+                        <option value="">全部板块</option>
+                        <option value="technology">科技股</option>
+                        <option value="finance">金融股</option>
+                        <option value="consumer">消费股</option>
+                        <option value="medicine">医药股</option>
+                        <option value="manufacturing">制造业</option>
+                        <option value="energy">能源股</option>
+                        <option value="realestate">房地产</option>
+                        <option value="materials">原材料</option>
+                        <option value="utilities">公用事业</option>
+                        <option value="telecom">通信服务</option>
+                    </select>
+                    <small class="text-muted">按住Ctrl多选</small>
+                </div>
+                
+                <hr>
+                
+                <h6 class="text-muted mb-3">基本面指标</h6>
+                <div class="mb-3">
+                    <label class="form-label small">市盈率(PE)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="pe-min" placeholder="最小" step="1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="pe-max" placeholder="最大" step="1">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">市净率(PB)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="pb-min" placeholder="最小" step="0.1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="pb-max" placeholder="最大" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">净资产收益率(ROE%)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="roe-min" placeholder="最小" step="1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="roe-max" placeholder="最大" step="1">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">股息率(%)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="dividend-min" placeholder="最小" step="0.1">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="dividend-max" placeholder="最大" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">总市值(亿元)</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="marketcap-min" placeholder="最小">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="marketcap-max" placeholder="最大">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary" onclick="applyFilters()">
+                        <i class="fas fa-search"></i> 开始选股
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                        <i class="fas fa-redo"></i> 重置条件
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧结果列表 -->
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list"></i> 选股结果 (<span id="result-count">0</span>)</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="exportResults()">
+                    <i class="fas fa-download"></i> 导出
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>换手率</th>
+                                <th>成交额</th>
+                                <th>振幅</th>
+                                <th>量比</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="result-list">
+                            <tr><td colspan="9" class="text-center text-muted p-4">请设置筛选条件后点击"开始选股"</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var allStocks = [];
+    var filteredStocks = [];
+    
+    // 加载真实股票数据
+    function loadStockData() {
+        document.getElementById('result-list').innerHTML = '<tr><td colspan="9" class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">加载中...</span></div></td></tr>';
+        
+        // 使用 snapshot API 获取股票基本信息+实时行情
+        fetchApi('/api/stocks/snapshot/?limit=300').then(res => {
+            if (!res || !res.results) {
+                console.error('加载股票数据失败');
+                document.getElementById('result-list').innerHTML = '<tr><td colspan="9" class="text-center text-danger p-4">加载失败，请刷新页面</td></tr>';
+                return;
+            }
+            
+            allStocks = res.results.map(stock => {
+                // 使用真实的实时行情数据
+                var price = stock.price || 0;
+                var change = stock.pct_change || 0;
+                var turnover = stock.turnover_rate || 0;
+                var amount = stock.amount || 0;
+                var amplitude = stock.amplitude || 0;
+                var ratio = stock.volume_ratio || 1;
+                var pe = stock.pe || 0;
+                var pb = stock.pb || 0;
+                // 总市值从万元转换为亿元
+                var marketCap = stock.total_mv ? stock.total_mv / 10000 : 0;
+                
+                // TODO: 技术指标需要后端计算，暂时使用简单逻辑或默认值
+                // 实际应从日线数据计算 MACD、KDJ、RSI 等指标
+                var macdGold = false;  // 需要后端计算
+                var kdjLow = false;
+                var rsiOversold = false;
+                var maBullish = false;
+                var breakoutHigh = false;
+                var volumePrice = change > 0 && ratio > 1.5;  // 量价齐升：价涨+量比>1.5
+                
+                return {
+                    code: stock.ts_code,
+                    name: stock.name,
+                    price: price,
+                    change: change,
+                    turnover: turnover,
+                    amount: amount,
+                    amplitude: amplitude,
+                    ratio: ratio,
+                    macdGold: macdGold,
+                    kdjLow: kdjLow,
+                    rsiOversold: rsiOversold,
+                    maBullish: maBullish,
+                    breakoutHigh: breakoutHigh,
+                    volumePrice: volumePrice,
+                    pe: pe,
+                    pb: pb,
+                    roe: 0,  // 需要财务数据
+                    dividend: 0,  // 需要财务数据
+                    marketCap: marketCap,
+                    sector: stock.industry || 'unknown'
+                };
+            });
+            
+            console.log('加载了 ' + allStocks.length + ' 只股票（带实时行情）');
+            document.getElementById('result-list').innerHTML = '<tr><td colspan="9" class="text-center text-muted p-4">请设置筛选条件后点击"开始选股"</td></tr>';
+        }).catch(err => {
+            console.error('加载错误:', err);
+            document.getElementById('result-list').innerHTML = '<tr><td colspan="9" class="text-center text-danger p-4">加载错误</td></tr>';
+        });
+    }
+    
+    // 应用筛选
+    function applyFilters() {
+        var sectorSelect = document.getElementById('sector-select');
+        var selectedSectors = Array.from(sectorSelect.selectedOptions).map(opt => opt.value).filter(v => v);
+        
+        var filters = {
+            macdGold: document.getElementById('macd-gold').checked,
+            kdjLow: document.getElementById('kdj-low').checked,
+            rsiOversold: document.getElementById('rsi-oversold').checked,
+            maBullish: document.getElementById('ma-bullish').checked,
+            breakoutHigh: document.getElementById('breakout-high').checked,
+            volumePrice: document.getElementById('volume-price').checked,
+            changeMin: parseFloat(document.getElementById('change-min').value) || null,
+            changeMax: parseFloat(document.getElementById('change-max').value) || null,
+            turnoverMin: parseFloat(document.getElementById('turnover-min').value) || null,
+            turnoverMax: parseFloat(document.getElementById('turnover-max').value) || null,
+            amountMin: parseFloat(document.getElementById('amount-min').value) * 10000 || null,
+            amountMax: parseFloat(document.getElementById('amount-max').value) * 10000 || null,
+            amplitudeMin: parseFloat(document.getElementById('amplitude-min').value) || null,
+            amplitudeMax: parseFloat(document.getElementById('amplitude-max').value) || null,
+            peMin: parseFloat(document.getElementById('pe-min').value) || null,
+            peMax: parseFloat(document.getElementById('pe-max').value) || null,
+            pbMin: parseFloat(document.getElementById('pb-min').value) || null,
+            pbMax: parseFloat(document.getElementById('pb-max').value) || null,
+            roeMin: parseFloat(document.getElementById('roe-min').value) || null,
+            roeMax: parseFloat(document.getElementById('roe-max').value) || null,
+            dividendMin: parseFloat(document.getElementById('dividend-min').value) || null,
+            dividendMax: parseFloat(document.getElementById('dividend-max').value) || null,
+            marketCapMin: parseFloat(document.getElementById('marketcap-min').value) || null,
+            marketCapMax: parseFloat(document.getElementById('marketcap-max').value) || null,
+            sectors: selectedSectors
+        };
+        
+        filteredStocks = allStocks.filter(stock => {
+            // 技术指标
+            if (filters.macdGold && !stock.macdGold) return false;
+            if (filters.kdjLow && !stock.kdjLow) return false;
+            if (filters.rsiOversold && !stock.rsiOversold) return false;
+            if (filters.maBullish && !stock.maBullish) return false;
+            if (filters.breakoutHigh && !stock.breakoutHigh) return false;
+            if (filters.volumePrice && !stock.volumePrice) return false;
+            
+            // 市场表现
+            if (filters.changeMin !== null && stock.change < filters.changeMin) return false;
+            if (filters.changeMax !== null && stock.change > filters.changeMax) return false;
+            if (filters.turnoverMin !== null && stock.turnover < filters.turnoverMin) return false;
+            if (filters.turnoverMax !== null && stock.turnover > filters.turnoverMax) return false;
+            if (filters.amountMin !== null && stock.amount < filters.amountMin) return false;
+            if (filters.amountMax !== null && stock.amount > filters.amountMax) return false;
+            if (filters.amplitudeMin !== null && stock.amplitude < filters.amplitudeMin) return false;
+            if (filters.amplitudeMax !== null && stock.amplitude > filters.amplitudeMax) return false;
+            
+            // 板块筛选
+            if (filters.sectors.length > 0 && !filters.sectors.includes(stock.sector)) return false;
+            
+            // 基本面
+            if (filters.peMin !== null && stock.pe < filters.peMin) return false;
+            if (filters.peMax !== null && stock.pe > filters.peMax) return false;
+            if (filters.pbMin !== null && stock.pb < filters.pbMin) return false;
+            if (filters.pbMax !== null && stock.pb > filters.pbMax) return false;
+            if (filters.roeMin !== null && stock.roe < filters.roeMin) return false;
+            if (filters.roeMax !== null && stock.roe > filters.roeMax) return false;
+            if (filters.dividendMin !== null && stock.dividend < filters.dividendMin) return false;
+            if (filters.dividendMax !== null && stock.dividend > filters.dividendMax) return false;
+            if (filters.marketCapMin !== null && stock.marketCap < filters.marketCapMin) return false;
+            if (filters.marketCapMax !== null && stock.marketCap > filters.marketCapMax) return false;
+            
+            return true;
+        });
+        
+        renderResults();
+    }
+    
+    // 渲染结果
+    function renderResults() {
+        var html = '';
+        document.getElementById('result-count').textContent = filteredStocks.length;
+        
+        if (filteredStocks.length === 0) {
+            html = '<tr><td colspan="9" class="text-center text-muted p-4">未找到符合条件的股票</td></tr>';
+        } else {
+            filteredStocks.forEach(stock => {
+                var changeClass = stock.change >= 0 ? 'text-danger' : 'text-success';
+                
+                html += '<tr>';
+                html += '<td>' + stock.code + '</td>';
+                html += '<td><strong>' + stock.name + '</strong></td>';
+                html += '<td>￥' + stock.price.toFixed(2) + '</td>';
+                html += '<td class="' + changeClass + '"><strong>' + stock.change.toFixed(2) + '%</strong></td>';
+                html += '<td>' + stock.turnover.toFixed(2) + '%</td>';
+                html += '<td>' + (stock.amount / 10000).toFixed(2) + '万</td>';
+                html += '<td>' + stock.amplitude.toFixed(2) + '%</td>';
+                html += '<td>' + stock.ratio.toFixed(2) + '</td>';
+                html += '<td>';
+                html += '<button class="btn btn-sm btn-outline-primary" onclick="viewStock(\'' + stock.code + '\')"><i class="fas fa-chart-line"></i></button> ';
+                html += '<button class="btn btn-sm btn-outline-success" onclick="addToFavorites(\'' + stock.code + '\')"><i class="fas fa-star"></i></button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+        }
+        
+        document.getElementById('result-list').innerHTML = html;
+    }
+    
+    // 重置筛选
+    function resetFilters() {
+        document.querySelectorAll('.form-check-input').forEach(cb => cb.checked = false);
+        document.querySelectorAll('input[type="number"]').forEach(input => input.value = '');
+        filteredStocks = [];
+        document.getElementById('result-list').innerHTML = '<tr><td colspan="9" class="text-center text-muted p-4">请设置筛选条件后点击"开始选股"</td></tr>';
+        document.getElementById('result-count').textContent = '0';
+    }
+    
+    // 查看股票
+    function viewStock(code) {
+        window.location.href = '/web/stocks/?code=' + encodeURIComponent(code);
+    }
+    
+    // 添加自选
+    function addToFavorites(code) {
+        alert('已添加到自选股: ' + code);
+    }
+    
+    // 导出结果
+    function exportResults() {
+        if (filteredStocks.length === 0) {
+            alert('没有可导出的数据');
+            return;
+        }
+        
+        var csv = '股票代码,股票名称,最新价,涨跌幅,换手率,成交额,振幅,量比\r\n';
+        filteredStocks.forEach(stock => {
+            csv += stock.code + ',' + stock.name + ',' + stock.price.toFixed(2) + ',' + 
+                   stock.change.toFixed(2) + '%,' + stock.turnover.toFixed(2) + '%,' + 
+                   (stock.amount / 10000).toFixed(2) + '万,' + stock.amplitude.toFixed(2) + '%,' + 
+                   stock.ratio.toFixed(2) + '\r\n';
+        });
+        
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '选股结果_' + new Date().toISOString().slice(0,10) + '.csv';
+        link.click();
+    }
+    
+    // 页面加载时加载股票数据
+    loadStockData();
+</script>
+{% endblock %}

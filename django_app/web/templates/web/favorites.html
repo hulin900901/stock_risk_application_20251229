@@ -1,0 +1,392 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="fas fa-star text-warning"></i> 我的自选股</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFavoriteModal">
+                <i class="fas fa-plus"></i> 添加自选
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 自选股列表 -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>自选股列表 (<span id="favorite-count">0</span>)</span>
+                <div>
+                    <button class="btn btn-sm btn-outline-success" onclick="refreshAll()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportFavorites()">
+                        <i class="fas fa-download"></i> 导出
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="100">股票代码</th>
+                                <th>股票名称</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th>涨速</th>
+                                <th>成交量</th>
+                                <th>换手率</th>
+                                <th>振幅</th>
+                                <th>加入时间</th>
+                                <th>加入后涨幅</th>
+                                <th>分时图</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="favorites-list">
+                            <tr><td colspan="12" class="text-center text-muted p-4">暂无自选股</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加自选模态框 -->
+<div class="modal fade" id="addFavoriteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus"></i> 添加自选股</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">股票代码</label>
+                    <input type="text" class="form-control" id="add-stock-code" placeholder="例如: 600000.SH">
+                    <small class="text-muted">输入完整股票代码，如 600000.SH 或 000001.SZ</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addFavorite()">添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 分时图模态框 -->
+<div class="modal fade" id="timelineModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><span id="timeline-title">分时图</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="timeline-chart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var favorites = [];
+    var timelineChart = null;
+    
+    // 加载自选股
+    function loadFavorites() {
+        // 模拟数据 - 实际应从API加载
+        var storedFavorites = localStorage.getItem('favorites');
+        if (storedFavorites) {
+            var codes = JSON.parse(storedFavorites);
+            favorites = codes.map(function(code, idx) {
+                var price = 10 + Math.random() * 50;
+                var addedPrice = price * (0.8 + Math.random() * 0.3);
+                var change = (Math.random() - 0.5) * 10;
+                var speed = (Math.random() - 0.5) * 5;
+                var volume = Math.random() * 10000000;
+                var turnover = Math.random() * 20;
+                var high = price + Math.random() * 3;
+                var low = price - Math.random() * 3;
+                var amplitude = ((high - low) / low) * 100;
+                var addedTime = new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000);
+                var sinceAdded = ((price - addedPrice) / addedPrice) * 100;
+                
+                return {
+                    code: code,
+                    name: '股票' + (idx + 1),
+                    price: price,
+                    change: change,
+                    speed: speed,
+                    volume: volume,
+                    turnover: turnover,
+                    amplitude: amplitude,
+                    addedTime: addedTime,
+                    addedPrice: addedPrice,
+                    sinceAdded: sinceAdded
+                };
+            });
+        }
+        
+        renderFavorites();
+    }
+    
+    // 渲染自选股列表
+    function renderFavorites() {
+        var html = '';
+        document.getElementById('favorite-count').textContent = favorites.length;
+        
+        if (favorites.length === 0) {
+            html = '<tr><td colspan="12" class="text-center text-muted p-4">暂无自选股，点击右上角"添加自选"按钮添加</td></tr>';
+        } else {
+            favorites.forEach(function(stock) {
+                var changeClass = stock.change >= 0 ? 'text-danger' : 'text-success';
+                var speedClass = stock.speed >= 0 ? 'text-danger' : 'text-success';
+                var sinceClass = stock.sinceAdded >= 0 ? 'text-danger' : 'text-success';
+                var speedIcon = stock.speed >= 0 ? '↑' : '↓';
+                
+                html += '<tr>';
+                html += '<td><strong>' + stock.code + '</strong></td>';
+                html += '<td>' + stock.name + '</td>';
+                html += '<td>￥' + stock.price.toFixed(2) + '</td>';
+                html += '<td class="' + changeClass + '"><strong>' + (stock.change >= 0 ? '+' : '') + stock.change.toFixed(2) + '%</strong></td>';
+                html += '<td class="' + speedClass + '">' + speedIcon + ' ' + Math.abs(stock.speed).toFixed(2) + '%</td>';
+                html += '<td>' + (stock.volume / 10000).toFixed(2) + '万手</td>';
+                html += '<td>' + stock.turnover.toFixed(2) + '%</td>';
+                html += '<td>' + stock.amplitude.toFixed(2) + '%</td>';
+                html += '<td><small>' + formatDate(stock.addedTime) + '</small></td>';
+                html += '<td class="' + sinceClass + '"><strong>' + (stock.sinceAdded >= 0 ? '+' : '') + stock.sinceAdded.toFixed(2) + '%</strong></td>';
+                html += '<td><button class="btn btn-sm btn-outline-primary" onclick="showTimeline(\'' + stock.code + '\', \'' + stock.name + '\')"><i class="fas fa-chart-area"></i></button></td>';
+                html += '<td>';
+                html += '<button class="btn btn-sm btn-outline-info" onclick="viewKline(\'' + stock.code + '\')"><i class="fas fa-chart-line"></i></button> ';
+                html += '<button class="btn btn-sm btn-outline-danger" onclick="removeFavorite(\'' + stock.code + '\')"><i class="fas fa-trash"></i></button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+        }
+        
+        document.getElementById('favorites-list').innerHTML = html;
+    }
+    
+    // 格式化日期
+    function formatDate(date) {
+        var d = new Date(date);
+        return d.getFullYear() + '-' + 
+               String(d.getMonth() + 1).padStart(2, '0') + '-' + 
+               String(d.getDate()).padStart(2, '0') + ' ' +
+               String(d.getHours()).padStart(2, '0') + ':' + 
+               String(d.getMinutes()).padStart(2, '0');
+    }
+    
+    // 添加自选
+    function addFavorite() {
+        var code = document.getElementById('add-stock-code').value.trim();
+        if (!code) {
+            alert('请输入股票代码');
+            return;
+        }
+        
+        // 检查是否已存在
+        var storedFavorites = localStorage.getItem('favorites');
+        var codes = storedFavorites ? JSON.parse(storedFavorites) : [];
+        
+        if (codes.indexOf(code) !== -1) {
+            alert('该股票已在自选列表中');
+            return;
+        }
+        
+        codes.push(code);
+        localStorage.setItem('favorites', JSON.stringify(codes));
+        
+        // 关闭模态框
+        var modal = bootstrap.Modal.getInstance(document.getElementById('addFavoriteModal'));
+        modal.hide();
+        document.getElementById('add-stock-code').value = '';
+        
+        // 重新加载
+        loadFavorites();
+        alert('添加成功');
+    }
+    
+    // 删除自选
+    function removeFavorite(code) {
+        if (!confirm('确认删除 ' + code + ' 吗？')) return;
+        
+        var storedFavorites = localStorage.getItem('favorites');
+        var codes = storedFavorites ? JSON.parse(storedFavorites) : [];
+        codes = codes.filter(function(c) { return c !== code; });
+        localStorage.setItem('favorites', JSON.stringify(codes));
+        
+        loadFavorites();
+    }
+    
+    // 查看K线
+    function viewKline(code) {
+        window.location.href = '/stocks/';
+    }
+    
+    // 显示分时图
+    function showTimeline(code, name) {
+        document.getElementById('timeline-title').textContent = name + ' (' + code + ') 分时图';
+        
+        // 初始化图表
+        if (!timelineChart) {
+            timelineChart = echarts.init(document.getElementById('timeline-chart'));
+        }
+        
+        // 生成分时数据
+        var times = [];
+        var prices = [];
+        var volumes = [];
+        var basePrice = 10 + Math.random() * 50;
+        
+        for (var h = 9; h <= 15; h++) {
+            for (var m = 0; m < 60; m += 5) {
+                if (h === 9 && m < 30) continue;
+                if (h === 15 && m > 0) break;
+                if (h === 11 && m >= 30) continue;
+                if (h === 12) continue;
+                if (h === 13 && m < 0) continue;
+                
+                var time = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+                times.push(time);
+                basePrice += (Math.random() - 0.5) * 0.5;
+                prices.push(Number(basePrice.toFixed(2)));
+                volumes.push(Math.floor(Math.random() * 5000));
+            }
+        }
+        
+        var yesterdayClose = basePrice * (0.95 + Math.random() * 0.1);
+        
+        timelineChart.setOption({
+            animation: false,
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'cross' }
+            },
+            grid: [
+                { left: '8%', right: '5%', top: '10%', height: '60%' },
+                { left: '8%', right: '5%', top: '75%', height: '15%' }
+            ],
+            xAxis: [
+                {
+                    type: 'category',
+                    data: times,
+                    boundaryGap: false,
+                    axisLine: { onZero: false },
+                    gridIndex: 0
+                },
+                {
+                    type: 'category',
+                    data: times,
+                    gridIndex: 1,
+                    axisLabel: { show: false }
+                }
+            ],
+            yAxis: [
+                {
+                    scale: true,
+                    splitNumber: 4,
+                    axisLine: { show: false },
+                    splitLine: { lineStyle: { type: 'dashed' } },
+                    gridIndex: 0,
+                    axisLabel: {
+                        formatter: function(value) {
+                            var pct = ((value - yesterdayClose) / yesterdayClose * 100).toFixed(2);
+                            return '￥' + value.toFixed(2) + '\\n' + pct + '%';
+                        }
+                    }
+                },
+                {
+                    scale: true,
+                    gridIndex: 1,
+                    splitNumber: 2,
+                    axisLabel: { show: false },
+                    axisLine: { show: false },
+                    axisTick: { show: false },
+                    splitLine: { show: false }
+                }
+            ],
+            visualMap: {
+                show: false,
+                seriesIndex: 0,
+                pieces: [
+                    { gt: yesterdayClose, color: '#ec0000' },
+                    { lte: yesterdayClose, color: '#00da3c' }
+                ]
+            },
+            series: [
+                {
+                    type: 'line',
+                    data: prices,
+                    smooth: false,
+                    lineStyle: { width: 1.5 },
+                    showSymbol: false,
+                    xAxisIndex: 0,
+                    yAxisIndex: 0,
+                    areaStyle: { opacity: 0.1 }
+                },
+                {
+                    type: 'bar',
+                    data: volumes,
+                    xAxisIndex: 1,
+                    yAxisIndex: 1,
+                    itemStyle: {
+                        color: function(params) {
+                            var idx = params.dataIndex;
+                            if (idx === 0) return '#ec0000';
+                            return prices[idx] >= prices[idx-1] ? '#ec0000' : '#00da3c';
+                        }
+                    }
+                }
+            ]
+        });
+        
+        // 显示模态框
+        new bootstrap.Modal(document.getElementById('timelineModal')).show();
+    }
+    
+    // 刷新所有
+    function refreshAll() {
+        loadFavorites();
+    }
+    
+    // 导出
+    function exportFavorites() {
+        if (favorites.length === 0) {
+            alert('没有可导出的数据');
+            return;
+        }
+        
+        var csv = '股票代码,股票名称,最新价,涨跌幅,涨速,成交量,换手率,振幅,加入时间,加入后涨幅\r\n';
+        favorites.forEach(function(stock) {
+            csv += stock.code + ',' + stock.name + ',' + stock.price.toFixed(2) + ',' +
+                   (stock.change >= 0 ? '+' : '') + stock.change.toFixed(2) + '%,' +
+                   (stock.speed >= 0 ? '+' : '') + stock.speed.toFixed(2) + '%,' +
+                   (stock.volume / 10000).toFixed(2) + '万手,' + stock.turnover.toFixed(2) + '%,' +
+                   stock.amplitude.toFixed(2) + '%,' + formatDate(stock.addedTime) + ',' +
+                   (stock.sinceAdded >= 0 ? '+' : '') + stock.sinceAdded.toFixed(2) + '%\r\n';
+        });
+        
+        var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '自选股_' + new Date().toISOString().slice(0,10) + '.csv';
+        link.click();
+    }
+    
+    // 页面加载
+    loadFavorites();
+    
+    // 定时刷新
+    setInterval(loadFavorites, 60000);
+</script>
+{% endblock %}

@@ -1,0 +1,486 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2>订单管理</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#tradeModal">
+                <i class="fas fa-plus"></i> 新建订单
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-2">今日订单</h6>
+                        <h3 id="today-orders">0</h3>
+                    </div>
+                    <div class="text-primary">
+                        <i class="fas fa-receipt fa-3x opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-2">今日成交</h6>
+                        <h3 id="today-filled" class="text-success">0</h3>
+                    </div>
+                    <div class="text-success">
+                        <i class="fas fa-check-circle fa-3x opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-2">今日买入</h6>
+                        <h3 id="today-buy" class="text-danger">￥0</h3>
+                    </div>
+                    <div class="text-danger">
+                        <i class="fas fa-arrow-up fa-3x opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-2">今日卖出</h6>
+                        <h3 id="today-sell" class="text-success">￥0</h3>
+                    </div>
+                    <div class="text-success">
+                        <i class="fas fa-arrow-down fa-3x opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 订单列表 -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-list"></i> 订单列表</span>
+                    <div>
+                        <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="status-filter" onchange="filterOrders()">
+                            <option value="all">全部状态</option>
+                            <option value="pending">待成交</option>
+                            <option value="filled">已成交</option>
+                            <option value="cancelled">已取消</option>
+                        </select>
+                        <select class="form-select form-select-sm d-inline-block ms-2" style="width: auto;" id="side-filter" onchange="filterOrders()">
+                            <option value="all">买卖方向</option>
+                            <option value="buy">买入</option>
+                            <option value="sell">卖出</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary ms-2" onclick="loadOrders()">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>订单号</th>
+                                <th>时间</th>
+                                <th>股票代码</th>
+                                <th>股票名称</th>
+                                <th>方向</th>
+                                <th>类型</th>
+                                <th>价格</th>
+                                <th>数量</th>
+                                <th>已成交</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-list">
+                            <tr><td colspan="11" class="text-center p-4"><div class="spinner-border text-primary"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 交易模态框 -->
+<div class="modal fade" id="tradeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-shopping-cart"></i> 下单交易</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="trade-form">
+                    <div class="mb-3">
+                        <label class="form-label">股票代码 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="stock-code" placeholder="600000.SH" required>
+                        <small class="text-muted">示例: 600000.SH, 000001.SZ</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">买卖方向 <span class="text-danger">*</span></label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="side" id="side-buy" value="buy" checked>
+                            <label class="btn btn-outline-danger" for="side-buy">
+                                <i class="fas fa-arrow-up"></i> 买入
+                            </label>
+                            <input type="radio" class="btn-check" name="side" id="side-sell" value="sell">
+                            <label class="btn btn-outline-success" for="side-sell">
+                                <i class="fas fa-arrow-down"></i> 卖出
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">订单类型 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="order-type">
+                            <option value="limit">限价单</option>
+                            <option value="market">市价单</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="price-input-group">
+                        <label class="form-label">价格 <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">￥</span>
+                            <input type="number" class="form-control" id="order-price" step="0.01" placeholder="10.00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">数量（股） <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="order-quantity" step="100" placeholder="100" required>
+                        <small class="text-muted">必须是100的整数倍</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">策略（可选）</label>
+                        <select class="form-select" id="strategy-select">
+                            <option value="">手动交易</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-info mb-0">
+                        <strong>预估金额：</strong>
+                        <span id="estimated-amount">￥0.00</span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitOrder()">
+                    <i class="fas fa-paper-plane"></i> 提交订单
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 订单详情模态框 -->
+<div class="modal fade" id="orderDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-info-circle"></i> 订单详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="order-detail-content">
+                <!-- 动态加载 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var allOrders = [];
+    var strategies = [];
+    
+    // 加载策略列表
+    function loadStrategies() {
+        fetchApi('/api/strategies/?limit=100').then(res => {
+            if (res && res.results) {
+                strategies = res.results;
+                var select = document.getElementById('strategy-select');
+                res.results.forEach(s => {
+                    var option = document.createElement('option');
+                    option.value = s.id;
+                    option.text = s.name;
+                    select.appendChild(option);
+                });
+            }
+        });
+    }
+    
+    // 加载订单列表
+    function loadOrders() {
+        // 模拟订单数据
+        allOrders = [];
+        for (var i = 1; i <= 20; i++) {
+            var side = Math.random() > 0.5 ? 'buy' : 'sell';
+            var status = ['pending', 'filled', 'cancelled'][Math.floor(Math.random() * 3)];
+            var orderType = Math.random() > 0.5 ? 'limit' : 'market';
+            var price = 10 + Math.random() * 50;
+            var quantity = Math.floor(Math.random() * 10 + 1) * 100;
+            var filledQty = status === 'filled' ? quantity : (status === 'pending' ? 0 : Math.floor(Math.random() * quantity));
+            
+            var now = new Date();
+            now.setHours(now.getHours() - Math.floor(Math.random() * 24));
+            
+            allOrders.push({
+                id: 'ORD' + String(10000 + i).padStart(8, '0'),
+                time: now.toISOString(),
+                stock_code: ('60' + (1000 + Math.floor(Math.random() * 100))).substring(0, 6) + '.SH',
+                stock_name: '股票' + i,
+                side: side,
+                type: orderType,
+                price: orderType === 'limit' ? price : 0,
+                quantity: quantity,
+                filled_quantity: filledQty,
+                status: status
+            });
+        }
+        
+        filterOrders();
+        updateStatistics();
+    }
+    
+    // 筛选订单
+    function filterOrders() {
+        var statusFilter = document.getElementById('status-filter').value;
+        var sideFilter = document.getElementById('side-filter').value;
+        
+        var filtered = allOrders.filter(order => {
+            if (statusFilter !== 'all' && order.status !== statusFilter) return false;
+            if (sideFilter !== 'all' && order.side !== sideFilter) return false;
+            return true;
+        });
+        
+        renderOrders(filtered);
+    }
+    
+    // 渲染订单列表
+    function renderOrders(orders) {
+        var html = '';
+        
+        if (orders.length === 0) {
+            html = '<tr><td colspan="11" class="text-center text-muted p-4">暂无订单</td></tr>';
+        } else {
+            orders.forEach(order => {
+                var sideClass = order.side === 'buy' ? 'text-danger' : 'text-success';
+                var sideBadge = order.side === 'buy' ? 
+                    '<span class="badge bg-danger"><i class="fas fa-arrow-up"></i> 买入</span>' :
+                    '<span class="badge bg-success"><i class="fas fa-arrow-down"></i> 卖出</span>';
+                
+                var statusBadge = '';
+                switch(order.status) {
+                    case 'pending':
+                        statusBadge = '<span class="badge bg-warning">待成交</span>';
+                        break;
+                    case 'filled':
+                        statusBadge = '<span class="badge bg-success">已成交</span>';
+                        break;
+                    case 'cancelled':
+                        statusBadge = '<span class="badge bg-secondary">已取消</span>';
+                        break;
+                }
+                
+                var typeText = order.type === 'limit' ? '限价' : '市价';
+                var priceText = order.type === 'limit' ? '￥' + order.price.toFixed(2) : '市价';
+                var time = new Date(order.time);
+                var timeStr = time.getMonth()+1 + '-' + time.getDate() + ' ' + 
+                             time.getHours().toString().padStart(2,'0') + ':' + 
+                             time.getMinutes().toString().padStart(2,'0');
+                
+                html += '<tr>';
+                html += '<td><small>' + order.id + '</small></td>';
+                html += '<td>' + timeStr + '</td>';
+                html += '<td>' + order.stock_code + '</td>';
+                html += '<td><strong>' + order.stock_name + '</strong></td>';
+                html += '<td>' + sideBadge + '</td>';
+                html += '<td>' + typeText + '</td>';
+                html += '<td class="' + sideClass + '">' + priceText + '</td>';
+                html += '<td>' + order.quantity + '</td>';
+                html += '<td>' + order.filled_quantity + '</td>';
+                html += '<td>' + statusBadge + '</td>';
+                html += '<td>';
+                html += '<button class="btn btn-sm btn-outline-info" onclick="viewOrderDetail(\'' + order.id + '\')"><i class="fas fa-eye"></i></button> ';
+                if (order.status === 'pending') {
+                    html += '<button class="btn btn-sm btn-outline-danger" onclick="cancelOrder(\'' + order.id + '\')"><i class="fas fa-times"></i></button>';
+                }
+                html += '</td>';
+                html += '</tr>';
+            });
+        }
+        
+        document.getElementById('orders-list').innerHTML = html;
+    }
+    
+    // 更新统计数据
+    function updateStatistics() {
+        var today = new Date();
+        today.setHours(0,0,0,0);
+        
+        var todayOrders = allOrders.filter(o => new Date(o.time) >= today);
+        var todayFilled = todayOrders.filter(o => o.status === 'filled');
+        var todayBuy = todayFilled.filter(o => o.side === 'buy').reduce((sum, o) => sum + o.price * o.quantity, 0);
+        var todaySell = todayFilled.filter(o => o.side === 'sell').reduce((sum, o) => sum + o.price * o.quantity, 0);
+        
+        document.getElementById('today-orders').textContent = todayOrders.length;
+        document.getElementById('today-filled').textContent = todayFilled.length;
+        document.getElementById('today-buy').textContent = '￥' + todayBuy.toFixed(2);
+        document.getElementById('today-sell').textContent = '￥' + todaySell.toFixed(2);
+    }
+    
+    // 订单类型变化
+    document.getElementById('order-type').addEventListener('change', function() {
+        var priceGroup = document.getElementById('price-input-group');
+        if (this.value === 'market') {
+            priceGroup.style.display = 'none';
+            document.getElementById('order-price').required = false;
+        } else {
+            priceGroup.style.display = 'block';
+            document.getElementById('order-price').required = true;
+        }
+        calculateEstimatedAmount();
+    });
+    
+    // 计算预估金额
+    function calculateEstimatedAmount() {
+        var price = parseFloat(document.getElementById('order-price').value) || 0;
+        var quantity = parseFloat(document.getElementById('order-quantity').value) || 0;
+        var orderType = document.getElementById('order-type').value;
+        
+        var amount = price * quantity;
+        if (orderType === 'market') {
+            document.getElementById('estimated-amount').textContent = '市价成交';
+        } else {
+            document.getElementById('estimated-amount').textContent = '￥' + amount.toFixed(2);
+        }
+    }
+    
+    document.getElementById('order-price').addEventListener('input', calculateEstimatedAmount);
+    document.getElementById('order-quantity').addEventListener('input', calculateEstimatedAmount);
+    
+    // 提交订单
+    function submitOrder() {
+        var stockCode = document.getElementById('stock-code').value.trim();
+        var side = document.querySelector('input[name="side"]:checked').value;
+        var orderType = document.getElementById('order-type').value;
+        var price = parseFloat(document.getElementById('order-price').value);
+        var quantity = parseInt(document.getElementById('order-quantity').value);
+        var strategyId = document.getElementById('strategy-select').value;
+        
+        // 验证
+        if (!stockCode) {
+            alert('请输入股票代码');
+            return;
+        }
+        if (orderType === 'limit' && (!price || price <= 0)) {
+            alert('请输入有效价格');
+            return;
+        }
+        if (!quantity || quantity <= 0 || quantity % 100 !== 0) {
+            alert('数量必须是100的整数倍');
+            return;
+        }
+        
+        var orderData = {
+            stock_code: stockCode,
+            side: side,
+            order_type: orderType,
+            price: orderType === 'limit' ? price : null,
+            quantity: quantity,
+            strategy_id: strategyId || null
+        };
+        
+        // 这里应该调用API提交订单
+        console.log('提交订单:', orderData);
+        alert('订单提交成功！\n订单号: ORD' + Date.now());
+        
+        // 关闭模态框并刷新列表
+        var modal = bootstrap.Modal.getInstance(document.getElementById('tradeModal'));
+        modal.hide();
+        document.getElementById('trade-form').reset();
+        
+        setTimeout(() => loadOrders(), 500);
+    }
+    
+    // 查看订单详情
+    function viewOrderDetail(orderId) {
+        var order = allOrders.find(o => o.id === orderId);
+        if (!order) return;
+        
+        var sideText = order.side === 'buy' ? '买入' : '卖出';
+        var typeText = order.type === 'limit' ? '限价单' : '市价单';
+        var statusText = {'pending': '待成交', 'filled': '已成交', 'cancelled': '已取消'}[order.status];
+        
+        var html = `
+            <table class="table">
+                <tr><th width="150">订单号</th><td>${order.id}</td></tr>
+                <tr><th>下单时间</th><td>${new Date(order.time).toLocaleString('zh-CN')}</td></tr>
+                <tr><th>股票代码</th><td>${order.stock_code}</td></tr>
+                <tr><th>股票名称</th><td>${order.stock_name}</td></tr>
+                <tr><th>买卖方向</th><td><strong class="${order.side === 'buy' ? 'text-danger' : 'text-success'}">${sideText}</strong></td></tr>
+                <tr><th>订单类型</th><td>${typeText}</td></tr>
+                <tr><th>委托价格</th><td>￥${order.price.toFixed(2)}</td></tr>
+                <tr><th>委托数量</th><td>${order.quantity}股</td></tr>
+                <tr><th>已成交量</th><td>${order.filled_quantity}股</td></tr>
+                <tr><th>订单状态</th><td><strong>${statusText}</strong></td></tr>
+                <tr><th>成交金额</th><td>￥${(order.price * order.filled_quantity).toFixed(2)}</td></tr>
+            </table>
+        `;
+        
+        document.getElementById('order-detail-content').innerHTML = html;
+        new bootstrap.Modal(document.getElementById('orderDetailModal')).show();
+    }
+    
+    // 取消订单
+    function cancelOrder(orderId) {
+        if (!confirm('确认取消该订单吗？')) return;
+        
+        // 这里应该调用API取消订单
+        console.log('取消订单:', orderId);
+        alert('订单已取消');
+        
+        // 更新订单状态
+        var order = allOrders.find(o => o.id === orderId);
+        if (order) {
+            order.status = 'cancelled';
+            filterOrders();
+            updateStatistics();
+        }
+    }
+    
+    // 页面加载
+    loadStrategies();
+    loadOrders();
+    
+    // 定时刷新
+    setInterval(loadOrders, 60000);
+</script>
+{% endblock %}
